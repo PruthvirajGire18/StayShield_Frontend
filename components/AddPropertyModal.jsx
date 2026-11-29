@@ -74,21 +74,21 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-4">
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xl shadow-slate-950/20 sm:max-h-[calc(100dvh-2rem)] sm:p-7">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <h3 className="text-lg font-bold tracking-tight text-slate-950">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-4">
+      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700/80 bg-white p-5 sm:max-h-[calc(100dvh-2rem)] sm:p-7">
+        <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <h3 className="text-lg font-semibold tracking-tight text-slate-900">
             {step === 1 && 'Step 1: Add Rental Property'}
             {step === 2 && 'Step 2: Connect Booking Calendar (.ics)'}
             {step === 3 && 'Calendar Synced!'}
           </h3>
-          <button onClick={resetAndClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
+          <button onClick={resetAndClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-slate-600 transition-all duration-200 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-emerald-700/30">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
             {error}
           </div>
         )}
@@ -96,24 +96,24 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
         {step === 1 && (
           <form onSubmit={handleCreateProperty} className="mt-5 space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">Property Title</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Property Title</label>
               <input
                 type="text"
                 required
                 placeholder="Sunset Cliff Villa - Lonavala"
                 value={propForm.title}
                 onChange={(e) => setPropForm({ ...propForm, title: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                className="field-control"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Property Type</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Property Type</label>
                 <select
                   value={propForm.propertyType}
                   onChange={(e) => setPropForm({ ...propForm, propertyType: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                  className="field-control"
                 >
                   <option value="Apartment">Apartment</option>
                   <option value="Villa">Villa</option>
@@ -123,11 +123,11 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Coverage Tier</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Coverage Tier</label>
                 <select
                   value={propForm.coverageTier}
                   onChange={(e) => setPropForm({ ...propForm, coverageTier: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                  className="field-control"
                 >
                   <option value="Essential">Essential ($5/night · $2.5k cap)</option>
                   <option value="Standard">Standard ($9/night · $10k cap)</option>
@@ -138,7 +138,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">City</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">City</label>
                 <input
                   type="text"
                   required
@@ -146,11 +146,11 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) =>
                     setPropForm({ ...propForm, address: { ...propForm.address, city: e.target.value } })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                  className="field-control"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">Contents Value ($)</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Contents Value ($)</label>
                 <input
                   type="number"
                   min={500}
@@ -159,13 +159,13 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) =>
                     setPropForm({ ...propForm, estimatedContentsValue: Number(e.target.value) })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                  className="field-control tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">Street Address</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Street Address</label>
               <input
                 type="text"
                 required
@@ -177,14 +177,14 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                     address: { ...propForm.address, streetAddress: e.target.value },
                   })
                 }
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                className="field-control"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 w-full rounded-xl bg-emerald-600 py-2.5 font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all duration-200 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-primary w-full"
             >
               {loading ? 'Saving Property...' : 'Continue to Calendar Sync'}
             </button>
@@ -194,11 +194,11 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
         {step === 2 && (
           <form onSubmit={handleConnectCalendar} className="mt-5 space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">Booking Platform</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Booking Platform</label>
               <select
                 value={feedForm.platform}
                 onChange={(e) => setFeedForm({ ...feedForm, platform: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                className="field-control"
               >
                 <option value="Airbnb">Airbnb</option>
                 <option value="Vrbo">Vrbo</option>
@@ -208,7 +208,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 Export Calendar (.ics) URL
               </label>
               <input
@@ -217,9 +217,9 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                 placeholder="https://www.airbnb.com/calendar/ical/123456.ics?s=..."
                 value={feedForm.icalUrl}
                 onChange={(e) => setFeedForm({ ...feedForm, icalUrl: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                className="field-control"
               />
-              <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+              <p className="mt-2 flex items-center gap-1.5 text-xs leading-5 text-slate-600">
                 <Calendar className="w-3.5 h-3.5" />
                 Owner-blocked dates (&quot;Not available&quot;) are automatically ignored at $0 cost.
               </p>
@@ -228,7 +228,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 w-full rounded-xl bg-emerald-600 py-2.5 font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all duration-200 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-primary w-full"
             >
               {loading ? 'Fetching & Parsing Calendar...' : 'Connect & Sync Bookings'}
             </button>
@@ -237,20 +237,20 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
 
         {step === 3 && syncResult && (
           <div className="mt-6 text-center space-y-4">
-            <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-            <h4 className="text-lg font-bold text-slate-900">Sync Complete</h4>
-            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 text-sm space-y-1">
+            <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
+            <h4 className="text-lg font-semibold tracking-tight text-slate-900">Sync Complete</h4>
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
               <p className="text-slate-700">
                 Guest Bookings Scheduled:{' '}
-                <span className="font-bold text-emerald-600">{syncResult.policiesScheduled}</span>
+                <span className="font-semibold text-emerald-700 tabular-nums">{syncResult.policiesScheduled}</span>
               </p>
-              <p className="text-slate-500">
-                Owner Blocked Events Ignored: <span className="font-semibold">{syncResult.ownerBlocksIgnored}</span>
+              <p className="text-slate-600">
+                Owner Blocked Events Ignored: <span className="font-medium text-slate-800 tabular-nums">{syncResult.ownerBlocksIgnored}</span>
               </p>
             </div>
             <button
               onClick={resetAndClose}
-              className="min-h-11 w-full rounded-xl bg-slate-900 py-2.5 font-semibold text-white transition-all duration-200 hover:bg-slate-800"
+              className="btn-secondary w-full"
             >
               Go to Dashboard
             </button>

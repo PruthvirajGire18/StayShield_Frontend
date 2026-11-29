@@ -19,32 +19,36 @@ export default function HomePage() {
   // Jab tak token check ho raha hai, aapka original spinner dikhega
   if (checkingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f8fb]">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600 shadow-sm"></div>
+      <div className="min-h-screen bg-slate-50 px-6 py-24">
+        <div className="mx-auto max-w-5xl space-y-6">
+          <div className="h-10 w-40 animate-pulse rounded-lg bg-white" />
+          <div className="h-16 max-w-2xl animate-pulse rounded-lg bg-white" />
+          <div className="h-5 max-w-xl animate-pulse rounded-lg bg-white" />
+        </div>
       </div>
     );
   }
 
   // Logged-out users ke liye Customer Onboarding Landing Page
   return (
-    <div className="min-h-screen bg-[#f6f8fb] text-slate-900 flex flex-col">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700">
               S
             </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">
+            <span className="text-lg font-semibold tracking-tight text-slate-900">
               StayShield
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-            <a href="#onboarding" className="hover:text-emerald-600 transition">
+          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
+            <a href="#onboarding" className="transition-colors hover:text-slate-900">
               Onboarding Flow
             </a>
-            <a href="#features" className="hover:text-emerald-600 transition">
+            <a href="#features" className="transition-colors hover:text-slate-900">
               Features
             </a>
           </nav>
@@ -52,13 +56,13 @@ export default function HomePage() {
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-emerald-600 transition"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
             >
               Log in
             </Link>
             <Link
               href="/register"
-              className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm"
+              className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
             >
               Get Started
             </Link>
@@ -68,30 +72,29 @@ export default function HomePage() {
 
       {/* Hero Section */}
       <main className="flex-1">
-        <section className="max-w-6xl mx-auto px-6 pt-20 pb-24 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 mb-6 text-xs font-semibold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-            Automated Property & Policy Protection
+        <section className="mx-auto max-w-7xl px-4 pb-16 pt-16 text-left sm:px-6 lg:px-8 lg:pb-20 lg:pt-12">
+          <div className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800">
+            Property protection for every guest stay
           </div>
 
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 max-w-3xl mx-auto leading-tight">
-            Protect Every Stay Without the Operational Headache
+          <h1 className="max-w-4xl text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+            Protect every stay. Make hosting simpler.
           </h1>
 
-          <p className="mt-6 text-lg text-slate-600 max-w-2xl mx-auto">
-            Onboard your rental properties in minutes. Sync booking calendars automatically, monitor active policy timelines in real time, and submit claims effortlessly.
+          <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600">
+            Connect your rental calendar, keep coverage activity in view, and manage damage claims from one place.
           </p>
 
-          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row">
             <Link
               href="/register"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-base hover:bg-emerald-700 transition shadow-md shadow-emerald-600/20"
+              className="w-full rounded-lg bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700/30 sm:w-auto"
             >
               Start Free Onboarding →
             </Link>
             <Link
               href="/login"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-slate-700 font-semibold text-base border border-slate-200 hover:bg-slate-50 transition shadow-sm"
+              className="w-full rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 sm:w-auto"
             >
               Sign in to Dashboard
             </Link>
@@ -99,10 +102,10 @@ export default function HomePage() {
         </section>
 
         {/* 3-Step Customer Onboarding Section */}
-        <section id="onboarding" className="border-y border-slate-200/80 bg-white py-20">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-14">
-              <h2 className="text-3xl font-bold text-slate-900">
+        <section id="onboarding" className="border-y border-slate-200 bg-slate-50 py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-10 max-w-2xl">
+              <h2 className="text-3xl font-semibold tracking-tight text-slate-900">
                 Onboard in 3 Simple Steps
               </h2>
               <p className="mt-3 text-slate-600">
@@ -110,39 +113,39 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="p-7 rounded-2xl bg-[#f6f8fb] border border-slate-200/80">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center mb-5 shadow-sm">
+            <div className="grid gap-5 md:grid-cols-3">
+              <div className="surface-card p-6 sm:p-7">
+                <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 tabular-nums">
                   1
                 </div>
-                <h3 className="text-xl font-semibold text-slate-900 mb-2">
+                <h3 className="mb-2 text-lg font-semibold tracking-tight text-slate-900">
                   Create Host Account
                 </h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
+                <p className="text-sm leading-6 text-slate-600">
                   Register your profile and add your rental properties with basic listing details in a guided setup.
                 </p>
               </div>
 
-              <div className="p-7 rounded-2xl bg-[#f6f8fb] border border-slate-200/80">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center mb-5 shadow-sm">
+              <div className="surface-card p-6 sm:p-7">
+                <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 tabular-nums">
                   2
                 </div>
-                <h3 className="text-xl font-semibold text-slate-900 mb-2">
+                <h3 className="mb-2 text-lg font-semibold tracking-tight text-slate-900">
                   Sync Calendar & Policy
                 </h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
+                <p className="text-sm leading-6 text-slate-600">
                   Connect your iCal booking feed so StayShield automatically tracks upcoming stays and activates coverage.
                 </p>
               </div>
 
-              <div className="p-7 rounded-2xl bg-[#f6f8fb] border border-slate-200/80">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center mb-5 shadow-sm">
+              <div className="surface-card p-6 sm:p-7">
+                <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 tabular-nums">
                   3
                 </div>
-                <h3 className="text-xl font-semibold text-slate-900 mb-2">
+                <h3 className="mb-2 text-lg font-semibold tracking-tight text-slate-900">
                   Monitor & File Claims
                 </h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
+                <p className="text-sm leading-6 text-slate-600">
                   View active policy windows on one timeline and file documented claims in a few clicks when needed.
                 </p>
               </div>
@@ -151,29 +154,29 @@ export default function HomePage() {
         </section>
 
         {/* Key Features Grid */}
-        <section id="features" className="max-w-6xl mx-auto px-6 py-20">
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
-              <h4 className="text-lg font-semibold text-slate-900 mb-2">
+        <section id="features" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <div className="grid gap-5 md:grid-cols-3">
+            <div className="surface-card p-6">
+              <h4 className="mb-2 text-base font-semibold tracking-tight text-slate-900">
                 Automated iCal Sync
               </h4>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm leading-6 text-slate-600">
                 Background synchronization keeps your property calendars and stay schedules updated automatically.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
-              <h4 className="text-lg font-semibold text-slate-900 mb-2">
+            <div className="surface-card p-6">
+              <h4 className="mb-2 text-base font-semibold tracking-tight text-slate-900">
                 Policy Timeline Tracking
               </h4>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm leading-6 text-slate-600">
                 Real-time visibility into active, pending, and completed protection windows across your portfolio.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
-              <h4 className="text-lg font-semibold text-slate-900 mb-2">
+            <div className="surface-card p-6">
+              <h4 className="mb-2 text-base font-semibold tracking-tight text-slate-900">
                 Fast Claim Workflow
               </h4>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm leading-6 text-slate-600">
                 Guided claim submission and transparent status tracking without scattered email threads.
               </p>
             </div>
@@ -181,17 +184,17 @@ export default function HomePage() {
         </section>
 
         {/* Bottom CTA */}
-        <section className="max-w-6xl mx-auto px-6 pb-20">
-          <div className="rounded-2xl bg-emerald-600 p-10 md:p-12 text-center text-white shadow-lg shadow-emerald-600/20">
-            <h2 className="text-2xl md:text-3xl font-bold">
+        <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-8 text-center text-slate-900 md:p-12">
+            <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
               Ready to protect your properties?
             </h2>
-            <p className="mt-2 text-emerald-50 max-w-xl mx-auto text-sm md:text-base">
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 md:text-base">
               Complete your onboarding in minutes and let StayShield handle the monitoring.
             </p>
             <Link
               href="/register"
-              className="inline-block mt-6 px-8 py-3.5 rounded-xl bg-white text-emerald-700 font-semibold hover:bg-emerald-50 transition shadow-sm"
+              className="mt-6 inline-flex rounded-lg bg-emerald-700 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
             >
               Create Your Account
             </Link>
@@ -200,7 +203,7 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-8 text-center text-sm text-slate-500">
+      <footer className="border-t border-slate-200 bg-slate-50 py-8 text-center text-xs text-slate-500">
         © {new Date().getFullYear()} StayShield. All rights reserved.
       </footer>
     </div>

@@ -31,9 +31,11 @@ export default function DashboardLayout({ children }) {
   }, [router, pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Navbar user={user} />
-      <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        {children}
+      </main>
     </div>
   );
 }

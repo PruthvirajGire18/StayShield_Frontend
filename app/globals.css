@@ -1,9 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f8fb;
-  --foreground: #172033;
   color-scheme: light;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --foreground: #0f172a;
+  --muted: #64748b;
+  --brand: #047857;
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 @layer base {
@@ -12,32 +18,86 @@
   }
 
   body {
-    @apply min-h-full bg-[#f6f8fb] text-slate-800 antialiased;
-    font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+    @apply min-h-full bg-slate-50 text-slate-900 antialiased;
+    font-family: var(--font-sans);
+  }
+
+  button,
+  a {
+    @apply transition-all duration-200 ease-out;
   }
 
   button {
-    @apply cursor-pointer transition-all duration-200;
+    @apply cursor-pointer;
   }
 
   button:disabled {
     @apply cursor-not-allowed opacity-60;
   }
 
+  :focus-visible {
+    @apply outline-none ring-2 ring-emerald-700/30 ring-offset-2 ring-offset-white;
+  }
+
   input,
   select,
   textarea {
-    @apply rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm transition-all duration-200 placeholder:text-slate-400;
+    @apply rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400;
+    @apply transition-colors duration-200 ease-out;
   }
 
   input:focus,
   select:focus,
   textarea:focus {
-    @apply border-emerald-500 outline-none ring-4 ring-emerald-500/10;
+    @apply border-emerald-700 outline-none ring-2 ring-emerald-700/15;
+  }
+
+  ::selection {
+    @apply bg-emerald-100 text-slate-900;
   }
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
+@layer components {
+  .surface-card {
+    @apply rounded-xl border border-slate-200 bg-white;
+  }
+
+  .surface-raised {
+    @apply rounded-xl border border-slate-200 bg-white;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5;
+    @apply text-sm font-semibold text-white transition-all duration-200 ease-out;
+    @apply hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700/30;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300;
+    @apply bg-white px-4 py-2.5 text-sm font-medium text-slate-700;
+    @apply transition-all duration-200 ease-out hover:border-slate-400 hover:bg-slate-50;
+  }
+
+  .field-control {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5;
+    @apply text-sm text-slate-900 placeholder:text-slate-400;
+    @apply transition-all duration-200 ease-out focus:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/20;
+  }
+
+  .table-shell {
+    @apply overflow-x-auto rounded-xl border border-slate-200 bg-white;
+  }
+
+  .table-head {
+    @apply border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+
+  .table-row {
+    @apply border-b border-slate-100 transition-colors duration-200 hover:bg-slate-50;
+  }
+
+  .status-positive {
+    @apply inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1;
+    @apply text-xs font-medium text-emerald-800;
+  }
 }

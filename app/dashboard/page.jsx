@@ -40,58 +40,57 @@ export default function DashboardOverviewPage() {
       label: 'Monitored Properties',
       value: properties.length,
       icon: Home,
-      color: 'text-indigo-600 bg-indigo-50',
+      color: 'text-slate-700 bg-slate-100',
     },
     {
       label: 'Scheduled / Active Stays',
       value: summary.activeCount + summary.scheduledCount,
       icon: Shield,
-      color: 'text-emerald-600 bg-emerald-50',
+      color: 'text-emerald-700 bg-emerald-50',
     },
     {
       label: 'Total Insured Nights',
       value: summary.totalInsuredNights,
       icon: CalendarCheck,
-      color: 'text-sky-600 bg-sky-50',
+      color: 'text-slate-700 bg-slate-100',
     },
     {
       label: 'Projected / Total Spend',
       value: `$${summary.totalPremium}`,
       icon: DollarSign,
-      color: 'text-amber-600 bg-amber-50',
+      color: 'text-slate-700 bg-slate-100',
     },
   ];
 
   return (
-    <div className="space-y-8 sm:space-y-9">
+    <div className="space-y-7">
       <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">Protection Overview</h1>
-          <p className="mt-1 text-sm leading-6 text-slate-500">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Protection Overview</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
             Automated per-night coverage synced directly with your booking calendars.
           </p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-700 active:translate-y-0"
+          className="btn-primary"
         >
           <Plus className="w-4 h-4" />
           Add Property & iCal
         </button>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.label}
-              className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/40 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-200/60"
+              className="surface-card flex items-center justify-between p-5 transition-all duration-200 ease-out hover:border-slate-300 hover:bg-slate-100/70"
             >
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{item.label}</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{item.value}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">{item.label}</p>
+                <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">{item.value}</p>
               </div>
               <div className={`p-3 rounded-xl ${item.color}`}>
                 <Icon className="w-6 h-6" />
