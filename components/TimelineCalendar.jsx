@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { formatINR } from '@/lib/currency';
 
 export default function TimelineCalendar({ properties, policies, ownerBlocks }) {
   const [days, setDays] = useState([]);
@@ -27,7 +28,7 @@ export default function TimelineCalendar({ properties, policies, ownerBlocks }) 
     if (matchedPolicy) {
       return {
         type: matchedPolicy.status,
-        label: `${matchedPolicy.policyNumber} ($${matchedPolicy.totalPremium})`,
+        label: `${matchedPolicy.policyNumber} (${formatINR(matchedPolicy.totalPremium)})`,
       };
     }
 
@@ -39,10 +40,10 @@ export default function TimelineCalendar({ properties, policies, ownerBlocks }) 
     });
 
     if (matchedBlock) {
-      return { type: 'OWNER_BLOCK', label: 'Owner Block ($0)' };
+      return { type: 'OWNER_BLOCK', label: 'Owner Block (₹0)' };
     }
 
-    return { type: 'VACANT', label: 'Vacant ($0)' };
+    return { type: 'VACANT', label: 'Vacant (₹0)' };
   };
 
   return (
@@ -60,7 +61,7 @@ export default function TimelineCalendar({ properties, policies, ownerBlocks }) 
             <span className="inline-block h-2.5 w-2.5 rounded-sm bg-sky-200"></span> Scheduled
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-300"></span> Owner Block ($0)
+            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-300"></span> Owner Block (₹0)
           </span>
         </div>
       </div>
@@ -115,3 +116,4 @@ export default function TimelineCalendar({ properties, policies, ownerBlocks }) 
     </div>
   );
 }
+

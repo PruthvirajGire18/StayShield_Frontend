@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { FileDown, Zap } from 'lucide-react';
 import api from '@/lib/api';
+import { formatINR } from '@/lib/currency';
 
 export default function PoliciesPage() {
   const [policies, setPolicies] = useState([]);
@@ -18,15 +19,41 @@ export default function PoliciesPage() {
     fetchPolicies();
   }, [statusFilter]);
 
-  const handleActivate = async (policyId) => {
-    setLoadingId(policyId);
+  const handlePayment = async (policy) => {
+    setLoadingId(policy._id);
     try {
-      await api.post(`/policies/${policyId}/activate`);
-      await fetchPolicies();
+      if (!window.Razorpay) {
+        throw new Error('Razorpay Checkout is still loading. Please try again.');
+      }
+
+      const { data } = await api.post(`/billing/create-order/${policy._id}`);
+      const order = data.data;
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'StayShield',
+        description: `Premium payment for ${order.policyNumber}`,
+        order_id: order.orderId,
+        theme: { color: '#059669' },
+        handler: async (paymentResponse) => {
+          try {
+            await api.post('/billing/verify-payment', paymentResponse);
+            await fetchPolicies();
+          } catch (err) {
+            alert(err.response?.data?.message || 'Payment verification failed. Contact support before retrying.');
+          } finally {
+            setLoadingId(null);
+          }
+        },
+        modal: {
+          ondismiss: () => setLoadingId(null),
+        },
+      });
+      checkout.open();
     } catch (err) {
-      alert(err.response?.data?.message || 'Activation failed');
-    } finally {
       setLoadingId(null);
+      alert(err.response?.data?.message || err.message || 'Unable to start payment');
     }
   };
 
@@ -106,8 +133,8 @@ export default function PoliciesPage() {
                     {new Date(pol.checkOutDate).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-4 font-medium text-slate-800 tabular-nums">{pol.totalNights}</td>
-                  <td className="px-4 py-4 text-slate-700 tabular-nums">${pol.coverageLimit?.toLocaleString()}</td>
-                  <td className="px-4 py-4 font-semibold text-slate-900 tabular-nums">${pol.totalPremium}</td>
+                  <td className="px-4 py-4 text-slate-700 tabular-nums">{formatINR(pol.coverageLimit)}</td>
+                  <td className="px-4 py-4 font-semibold text-slate-900 tabular-nums">{formatINR(pol.totalPremium)}</td>
                   <td className="px-4 py-4">
                     <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${badgeStyle(pol.status)}`}>
                       {pol.status}
@@ -116,12 +143,12 @@ export default function PoliciesPage() {
                   <td className="space-x-2 px-4 py-4 text-right">
                     {pol.status === 'Scheduled' && (
                       <button
-                        onClick={() => handleActivate(pol._id)}
+                        onClick={() => handlePayment(pol)}
                         disabled={loadingId === pol._id}
                         className="inline-flex min-h-8 items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
                       >
                         <Zap className="w-3.5 h-3.5" />
-                        {loadingId === pol._id ? 'Activating...' : 'Activate'}
+                        {loadingId === pol._id ? 'Processing...' : 'Pay & Activate'}
                       </button>
                     )}
                     {pol.status !== 'Void' && (

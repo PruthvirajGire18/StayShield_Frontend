@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ShieldCheck, LayoutDashboard, Home, FileCheck2, AlertTriangle, LogOut } from 'lucide-react';
+import { ShieldCheck, LayoutDashboard, Home, FileCheck2, AlertTriangle, LogOut, ReceiptText } from 'lucide-react';
 
 export default function Navbar({ user }) {
   const pathname = usePathname();
@@ -22,6 +22,7 @@ export default function Navbar({ user }) {
         { name: 'Properties & iCal', href: '/dashboard/properties', icon: Home },
         { name: 'Policy Ledger', href: '/dashboard/policies', icon: FileCheck2 },
         { name: 'Claims', href: '/dashboard/claims', icon: AlertTriangle },
+        { name: 'Billing & Ledger', href: '/dashboard/billing', icon: ReceiptText },
       ];
 
   const handleLogout = () => {

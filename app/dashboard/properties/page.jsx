@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Plus, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '@/lib/api';
 import AddPropertyModal from '@/components/AddPropertyModal';
+import { formatINR } from '@/lib/currency';
 
 export default function PropertiesPage() {
   const [properties, setProperties] = useState([]);
@@ -57,7 +58,7 @@ export default function PropertiesPage() {
                 </p>
               </div>
               <span className="shrink-0 rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
-                {prop.coverageTier} (${prop.baseNightlyRate}/nt)
+                {prop.coverageTier} ({formatINR(prop.baseNightlyRate)}/nt)
               </span>
             </div>
 

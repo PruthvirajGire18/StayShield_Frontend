@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Upload, FileText, X, Loader2 } from 'lucide-react';
 import api from '@/lib/api';
+import { formatINR } from '@/lib/currency';
 
 export default function ClaimsPage() {
   const [claims, setClaims] = useState([]);
@@ -199,7 +200,7 @@ export default function ClaimsPage() {
           {eligiblePolicies.length === 0 ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
               You need at least one <strong>Active</strong> policy to file a claim. Go to{' '}
-              <strong>Policy Ledger</strong> and click &quot;Activate&quot; on a scheduled stay first.
+              <strong>Policy Ledger</strong> and use &quot;Pay &amp; Activate&quot; on a scheduled stay first.
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -220,7 +221,7 @@ export default function ClaimsPage() {
                   >
                     {eligiblePolicies.map((p) => (
                       <option key={p._id} value={p._id}>
-                        {p.policyNumber} · {p.propertyId?.title} (${p.coverageLimit} cap)
+                        {p.policyNumber} · {p.propertyId?.title} ({formatINR(p.coverageLimit)} cap)
                       </option>
                     ))}
                   </select>
@@ -290,7 +291,7 @@ export default function ClaimsPage() {
                       type="number"
                       min={1}
                       required
-                      placeholder="Cost ($)"
+                      placeholder="Cost (₹)"
                       value={item.estimatedCost}
                       onChange={(e) => updateItem(idx, 'estimatedCost', e.target.value)}
                       className="field-control tabular-nums sm:col-span-2"
@@ -466,9 +467,9 @@ export default function ClaimsPage() {
                   <td className="px-4 py-4 text-slate-700">
                     {clm.damagedItems?.map((i) => i.itemName).join(', ')}
                   </td>
-                  <td className="px-4 py-4 font-medium text-slate-800 tabular-nums">${clm.totalClaimedAmount}</td>
+                  <td className="px-4 py-4 font-medium text-slate-800 tabular-nums">{formatINR(clm.totalClaimedAmount)}</td>
                   <td className="px-4 py-4 font-semibold text-emerald-700 tabular-nums">
-                    {clm.approvedPayoutAmount > 0 ? `$${clm.approvedPayoutAmount}` : '—'}
+                    {clm.approvedPayoutAmount > 0 ? formatINR(clm.approvedPayoutAmount) : '—'}
                   </td>
                   <td className="px-4 py-4">
                     <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusBadge(clm.status)}`}>

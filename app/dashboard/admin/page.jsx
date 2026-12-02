@@ -17,6 +17,7 @@ import {
   History,
 } from 'lucide-react';
 import api from '@/lib/api';
+import { formatINR } from '@/lib/currency';
 
 export default function AdminWorkbenchPage() {
   const router = useRouter();
@@ -255,14 +256,14 @@ export default function AdminWorkbenchPage() {
           <div className="surface-card flex items-center justify-between p-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Premium Volume</p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">${overview.stats.totalPremiumVolume}</p>
+              <p className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">{formatINR(overview.stats.totalPremiumVolume)}</p>
             </div>
             <DollarSign className="h-6 w-6 text-slate-600" />
           </div>
           <div className="surface-card flex items-center justify-between p-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Approved Payouts</p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">${overview.stats.totalApprovedPayouts}</p>
+              <p className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">{formatINR(overview.stats.totalApprovedPayouts)}</p>
             </div>
             <AlertTriangle className="h-6 w-6 text-slate-600" />
           </div>
@@ -338,7 +339,7 @@ export default function AdminWorkbenchPage() {
                           <div className="font-medium text-slate-900">{clm.propertyId?.title}</div>
                           <div className="mt-1 text-xs text-slate-500">{clm.hostId?.fullName}</div>
                         </td>
-                        <td className="px-4 py-4 font-medium text-slate-800 tabular-nums">${clm.totalClaimedAmount}</td>
+                        <td className="px-4 py-4 font-medium text-slate-800 tabular-nums">{formatINR(clm.totalClaimedAmount)}</td>
                         <td className="px-4 py-4">
                           <span className="inline-flex rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                             {clm.status}
@@ -369,8 +370,8 @@ export default function AdminWorkbenchPage() {
                     </div>
                     <h3 className="mt-2 text-lg font-semibold tracking-tight text-slate-900">{selectedClaim.propertyId?.title}</h3>
                     <p className="mt-1 text-xs text-slate-600 tabular-nums">
-                      Policy Cap: ${selectedClaim.policyId?.coverageLimit?.toLocaleString()} · Deductible: $
-                      {selectedClaim.policyId?.deductibleAmount || 0}
+                      Policy Cap: {formatINR(selectedClaim.policyId?.coverageLimit)} · Deductible:{' '}
+                      {formatINR(selectedClaim.policyId?.deductibleAmount || 0)}
                     </p>
                   </div>
 
@@ -385,7 +386,7 @@ export default function AdminWorkbenchPage() {
                       {selectedClaim.damagedItems?.map((item, i) => (
                         <li key={i} className="flex justify-between gap-4 text-slate-700">
                           <span>{item.itemName}</span>
-                          <span className="font-semibold text-slate-900 tabular-nums">${item.estimatedCost}</span>
+                          <span className="font-semibold text-slate-900 tabular-nums">{formatINR(item.estimatedCost)}</span>
                         </li>
                       ))}
                     </ul>
@@ -439,7 +440,7 @@ export default function AdminWorkbenchPage() {
                   <div className="space-y-3 border-t border-slate-200 pt-4">
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Approved Gross Amount ($)
+                        Approved Gross Amount (₹)
                       </label>
                       <input
                         type="number"
@@ -519,7 +520,7 @@ export default function AdminWorkbenchPage() {
                       </td>
                       <td className="px-4 py-4 text-xs">
                         <div className="font-medium text-slate-800">{prop.coverageTier}</div>
-                        <div className="mt-1 text-slate-600 tabular-nums">${prop.baseNightlyRate}/night</div>
+                        <div className="mt-1 text-slate-600 tabular-nums">{formatINR(prop.baseNightlyRate)}/night</div>
                       </td>
                       <td className="px-4 py-4 text-xs">
                         {primaryFeed ? (
@@ -619,10 +620,10 @@ export default function AdminWorkbenchPage() {
                     </td>
                     <td className="px-4 py-4 text-xs">
                       <div className="font-medium text-slate-800">{pol.coverageTier}</div>
-                      <div className="mt-1 text-slate-600 tabular-nums">Cap: ${pol.coverageLimit?.toLocaleString()}</div>
+                      <div className="mt-1 text-slate-600 tabular-nums">Cap: {formatINR(pol.coverageLimit)}</div>
                     </td>
                     <td className="px-4 py-4 font-medium text-slate-900 tabular-nums">
-                      ${pol.totalPremium} <span className="text-xs font-normal text-slate-600">{pol.currency}</span>
+                      {formatINR(pol.totalPremium)} <span className="text-xs font-normal text-slate-600">{pol.currency}</span>
                     </td>
                     <td className="px-4 py-4">
                       <span

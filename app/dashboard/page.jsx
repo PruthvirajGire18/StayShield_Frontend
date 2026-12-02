@@ -4,6 +4,7 @@ import { Plus, Shield, CalendarCheck, DollarSign, Home } from 'lucide-react';
 import api from '@/lib/api';
 import AddPropertyModal from '@/components/AddPropertyModal';
 import TimelineCalendar from '@/components/TimelineCalendar';
+import { formatINR } from '@/lib/currency';
 
 export default function DashboardOverviewPage() {
   const [properties, setProperties] = useState([]);
@@ -56,7 +57,7 @@ export default function DashboardOverviewPage() {
     },
     {
       label: 'Projected / Total Spend',
-      value: `$${summary.totalPremium}`,
+      value: formatINR(summary.totalPremium),
       icon: DollarSign,
       color: 'text-slate-700 bg-slate-100',
     },

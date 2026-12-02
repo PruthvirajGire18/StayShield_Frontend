@@ -129,9 +129,9 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) => setPropForm({ ...propForm, coverageTier: e.target.value })}
                   className="field-control"
                 >
-                  <option value="Essential">Essential ($5/night · $2.5k cap)</option>
-                  <option value="Standard">Standard ($9/night · $10k cap)</option>
-                  <option value="Premier">Premier ($14/night · $25k cap)</option>
+                  <option value="Essential">Essential (₹400/night · ₹4,00,000 cap)</option>
+                  <option value="Standard">Standard (₹750/night · ₹8,00,000 cap)</option>
+                  <option value="Premier">Premier (₹1,150/night · ₹20,00,000 cap)</option>
                 </select>
               </div>
             </div>
@@ -150,7 +150,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Contents Value ($)</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Contents Value (₹)</label>
                 <input
                   type="number"
                   min={500}
@@ -221,7 +221,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
               />
               <p className="mt-2 flex items-center gap-1.5 text-xs leading-5 text-slate-600">
                 <Calendar className="w-3.5 h-3.5" />
-                Owner-blocked dates (&quot;Not available&quot;) are automatically ignored at $0 cost.
+                Owner-blocked dates (&quot;Not available&quot;) are automatically ignored at ₹0 cost.
               </p>
             </div>
 
