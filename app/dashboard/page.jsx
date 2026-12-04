@@ -90,7 +90,7 @@ export default function DashboardOverviewPage() {
           className="btn-primary"
         >
           <Plus className="w-4 h-4" />
-          Add Property & iCal
+          Add Property
         </button>
       </div>
 

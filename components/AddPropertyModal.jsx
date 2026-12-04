@@ -1,7 +1,27 @@
 'use client';
 import { useState } from 'react';
-import { X, Calendar, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Calendar, CheckCircle2, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import api from '@/lib/api';
+
+const createEmptyPropertyForm = () => ({
+  title: '',
+  propertyType: 'Apartment',
+  bedrooms: '',
+  bathrooms: '',
+  maxGuests: '',
+  hasPoolOrJacuzzi: false,
+  timezone: 'Asia/Kolkata',
+  estimatedContentsValue: '',
+  highValueItems: [],
+  coverageTier: 'Standard',
+  address: {
+    streetAddress: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    country: 'IN',
+  },
+});
 
 export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
   const [step, setStep] = useState(1);
@@ -10,23 +30,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
   const [syncResult, setSyncResult] = useState(null);
 
-  const [propForm, setPropForm] = useState({
-    title: '',
-    propertyType: 'Villa',
-    bedrooms: 2,
-    bathrooms: 2,
-    maxGuests: 4,
-    hasPoolOrJacuzzi: false,
-    estimatedContentsValue: 10000,
-    coverageTier: 'Standard',
-    address: {
-      streetAddress: '',
-      city: 'Lonavala',
-      state: 'Maharashtra',
-      postalCode: '410401',
-      country: 'IN',
-    },
-  });
+  const [propForm, setPropForm] = useState(createEmptyPropertyForm);
 
   const [feedForm, setFeedForm] = useState({
     platform: 'Airbnb',
@@ -40,8 +44,29 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
     setError('');
     setLoading(true);
     try {
-      const res = await api.post('/properties', propForm);
+      const highValueItems = propForm.highValueItems.map((item) => ({
+        name: item.name.trim(),
+        estimatedValue: Number(item.estimatedValue),
+      }));
+      const res = await api.post('/properties', {
+        ...propForm,
+        title: propForm.title.trim(),
+        bedrooms: Number(propForm.bedrooms),
+        bathrooms: Number(propForm.bathrooms),
+        maxGuests: Number(propForm.maxGuests),
+        timezone: propForm.timezone.trim() || 'Asia/Kolkata',
+        estimatedContentsValue: Number(propForm.estimatedContentsValue),
+        highValueItems,
+        address: {
+          streetAddress: propForm.address.streetAddress.trim(),
+          city: propForm.address.city.trim(),
+          state: propForm.address.state.trim(),
+          postalCode: propForm.address.postalCode.trim(),
+          country: propForm.address.country.trim().toUpperCase(),
+        },
+      });
       setCreatedPropertyId(res.data.data._id);
+      if (onSuccess) onSuccess();
       setStep(2);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create property');
@@ -70,7 +95,26 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
     setStep(1);
     setSyncResult(null);
     setError('');
+    setCreatedPropertyId(null);
+    setPropForm(createEmptyPropertyForm());
+    setFeedForm({ platform: 'Airbnb', icalUrl: '' });
     onClose();
+  };
+
+  const updateAddress = (field, value) => {
+    setPropForm((current) => ({
+      ...current,
+      address: { ...current.address, [field]: value },
+    }));
+  };
+
+  const updateHighValueItem = (index, field, value) => {
+    setPropForm((current) => ({
+      ...current,
+      highValueItems: current.highValueItems.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, [field]: value } : item
+      ),
+    }));
   };
 
   return (
@@ -96,7 +140,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
         {step === 1 && (
           <form onSubmit={handleCreateProperty} className="mt-5 space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Property Title</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Property Title *</label>
               <input
                 type="text"
                 required
@@ -109,7 +153,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Property Type</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Property Type *</label>
                 <select
                   value={propForm.propertyType}
                   onChange={(e) => setPropForm({ ...propForm, propertyType: e.target.value })}
@@ -120,10 +164,11 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                   <option value="House">House</option>
                   <option value="Cabin">Cabin</option>
                   <option value="Studio">Studio</option>
+                  <option value="Townhouse">Townhouse</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Coverage Tier</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Coverage Tier *</label>
                 <select
                   value={propForm.coverageTier}
                   onChange={(e) => setPropForm({ ...propForm, coverageTier: e.target.value })}
@@ -138,14 +183,61 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">City</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Bedrooms *</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="1"
+                  required
+                  value={propForm.bedrooms}
+                  onChange={(e) => setPropForm({ ...propForm, bedrooms: e.target.value })}
+                  className="field-control tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Bathrooms *</label>
+                <input
+                  type="number"
+                  min="0.5"
+                  step="0.5"
+                  required
+                  value={propForm.bathrooms}
+                  onChange={(e) => setPropForm({ ...propForm, bathrooms: e.target.value })}
+                  className="field-control tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Maximum Guests *</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  value={propForm.maxGuests}
+                  onChange={(e) => setPropForm({ ...propForm, maxGuests: e.target.value })}
+                  className="field-control tabular-nums"
+                />
+              </div>
+              <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={propForm.hasPoolOrJacuzzi}
+                  onChange={(e) => setPropForm({ ...propForm, hasPoolOrJacuzzi: e.target.checked })}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+                />
+                Has a pool or jacuzzi
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">City *</label>
                 <input
                   type="text"
                   required
                   value={propForm.address.city}
-                  onChange={(e) =>
-                    setPropForm({ ...propForm, address: { ...propForm.address, city: e.target.value } })
-                  }
+                  onChange={(e) => updateAddress('city', e.target.value)}
                   className="field-control"
                 />
               </div>
@@ -154,31 +246,129 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
                 <input
                   type="number"
                   min={500}
+                  step="1"
                   required
                   value={propForm.estimatedContentsValue}
-                  onChange={(e) =>
-                    setPropForm({ ...propForm, estimatedContentsValue: Number(e.target.value) })
-                  }
+                  onChange={(e) => setPropForm({ ...propForm, estimatedContentsValue: e.target.value })}
                   className="field-control tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Street Address</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">Street Address *</label>
               <input
                 type="text"
                 required
                 placeholder="Plot 42, Tungarli Hills"
                 value={propForm.address.streetAddress}
-                onChange={(e) =>
-                  setPropForm({
-                    ...propForm,
-                    address: { ...propForm.address, streetAddress: e.target.value },
-                  })
-                }
+                onChange={(e) => updateAddress('streetAddress', e.target.value)}
                 className="field-control"
               />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">State / Province</label>
+                <input
+                  type="text"
+                  required
+                  value={propForm.address.state}
+                  onChange={(e) => updateAddress('state', e.target.value)}
+                  className="field-control"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Postal Code</label>
+                <input
+                  type="text"
+                  required
+                  value={propForm.address.postalCode}
+                  onChange={(e) => updateAddress('postalCode', e.target.value)}
+                  className="field-control"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Country Code</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={2}
+                  placeholder="IN"
+                  value={propForm.address.country}
+                  onChange={(e) => updateAddress('country', e.target.value)}
+                  className="field-control uppercase"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Timezone</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Asia/Kolkata"
+                  value={propForm.timezone}
+                  onChange={(e) => setPropForm({ ...propForm, timezone: e.target.value })}
+                  className="field-control"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-800">High-Value Items</h4>
+                  <p className="mt-1 text-xs text-slate-500">Optional. Add each item with its estimated value.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPropForm((current) => ({
+                    ...current,
+                    highValueItems: [...current.highValueItems, { name: '', estimatedValue: '' }],
+                  }))}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-md border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add item
+                </button>
+              </div>
+              {propForm.highValueItems.map((item, index) => (
+                <div key={`high-value-${index}`} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">Item name</label>
+                    <input
+                      type="text"
+                      required
+                      value={item.name}
+                      onChange={(e) => updateHighValueItem(index, 'name', e.target.value)}
+                      className="field-control"
+                      placeholder="Television"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">Estimated value (₹)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      value={item.estimatedValue}
+                      onChange={(e) => updateHighValueItem(index, 'estimatedValue', e.target.value)}
+                      className="field-control tabular-nums"
+                      placeholder="50000"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.name || 'high-value item'}`}
+                    onClick={() => setPropForm((current) => ({
+                      ...current,
+                      highValueItems: current.highValueItems.filter((_, itemIndex) => itemIndex !== index),
+                    }))}
+                    className="mb-0.5 inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
             </div>
 
             <button
@@ -192,7 +382,9 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
         )}
 
         {step === 2 && (
-          <form onSubmit={handleConnectCalendar} className="mt-5 space-y-4">
+          <div className="mt-5 space-y-4">
+            <p className="text-sm leading-6 text-slate-600">Calendar connection is optional. You can add it now or later from the property settings.</p>
+            <form onSubmit={handleConnectCalendar} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">Booking Platform</label>
               <select
@@ -232,7 +424,16 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
             >
               {loading ? 'Fetching & Parsing Calendar...' : 'Connect & Sync Bookings'}
             </button>
-          </form>
+            </form>
+            <button
+              type="button"
+              onClick={resetAndClose}
+              disabled={loading}
+              className="btn-secondary w-full"
+            >
+              Skip for now
+            </button>
+          </div>
         )}
 
         {step === 3 && syncResult && (

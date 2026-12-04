@@ -1,14 +1,16 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, RefreshCw, CheckCircle2, AlertCircle, Calendar } from 'lucide-react';
 import api from '@/lib/api';
 import AddPropertyModal from '@/components/AddPropertyModal';
+import AddCalendarFeedModal from '@/components/AddCalendarFeedModal';
 import { formatINR } from '@/lib/currency';
 
 export default function PropertiesPage() {
   const [properties, setProperties] = useState([]);
   const [syncingId, setSyncingId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [propertyForFeed, setPropertyForFeed] = useState(null);
   const [error, setError] = useState('');
 
   const fetchProperties = useCallback(async (isActive = () => true) => {
@@ -89,16 +91,24 @@ export default function PropertiesPage() {
             </div>
 
             <div className="space-y-2 border-t border-slate-200 pt-4">
-              <div className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-slate-700">
                 <span>Connected Feeds ({prop.calendarFeeds?.length || 0})</span>
-                <button
-                  onClick={() => handleSyncNow(prop._id)}
-                  disabled={syncingId === prop._id || !prop.calendarFeeds?.length}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-transparent px-2.5 py-1 text-emerald-700 transition-all duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${syncingId === prop._id ? 'animate-spin' : ''}`} />
-                  {syncingId === prop._id ? 'Syncing...' : 'Sync Now'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => setPropertyForFeed(prop)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
+                  >
+                    <Calendar className="h-3.5 w-3.5" /> Add Calendar
+                  </button>
+                  <button
+                    onClick={() => handleSyncNow(prop._id)}
+                    disabled={syncingId === prop._id || !prop.calendarFeeds?.length}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-transparent px-2.5 py-1 text-emerald-700 transition-all duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-700/30 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${syncingId === prop._id ? 'animate-spin' : ''}`} />
+                    {syncingId === prop._id ? 'Syncing...' : 'Sync Now'}
+                  </button>
+                </div>
               </div>
 
               {prop.calendarFeeds?.map((feed) => (
@@ -130,6 +140,12 @@ export default function PropertiesPage() {
       <AddPropertyModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        onSuccess={fetchProperties}
+      />
+      <AddCalendarFeedModal
+        property={propertyForFeed}
+        isOpen={Boolean(propertyForFeed)}
+        onClose={() => setPropertyForFeed(null)}
         onSuccess={fetchProperties}
       />
     </div>
