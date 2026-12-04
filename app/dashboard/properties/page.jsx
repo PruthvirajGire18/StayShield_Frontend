@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '@/lib/api';
 import AddPropertyModal from '@/components/AddPropertyModal';
@@ -9,21 +9,36 @@ export default function PropertiesPage() {
   const [properties, setProperties] = useState([]);
   const [syncingId, setSyncingId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [error, setError] = useState('');
 
-  const fetchProperties = async () => {
-    const res = await api.get('/properties');
-    setProperties(res.data.data);
-  };
+  const fetchProperties = useCallback(async (isActive = () => true) => {
+    try {
+      const res = await api.get('/properties');
+      if (!isActive()) return;
+      setProperties(res.data.data);
+      setError('');
+    } catch (err) {
+      if (isActive()) setError(err.response?.data?.message || 'Unable to load properties');
+    }
+  }, []);
 
   useEffect(() => {
-    fetchProperties();
-  }, []);
+    let active = true;
+    Promise.resolve().then(() => fetchProperties(() => active));
+    return () => {
+      active = false;
+    };
+  }, [fetchProperties]);
 
   const handleSyncNow = async (propertyId) => {
     setSyncingId(propertyId);
     try {
-      await api.post(`/properties/${propertyId}/sync-now`);
+      const response = await api.post(`/properties/${propertyId}/sync-now`);
       await fetchProperties();
+      const failedFeed = response.data.data.calendarFeeds?.find((feed) => feed.syncStatus !== 'Healthy');
+      if (failedFeed) {
+        alert(failedFeed.lastErrorMessage || 'One or more calendar feeds could not be synchronized.');
+      }
     } catch (err) {
       alert(err.response?.data?.message || 'Sync failed');
     } finally {
@@ -47,7 +62,18 @@ export default function PropertiesPage() {
         </button>
       </div>
 
+      {error && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {properties.length === 0 && !error && (
+          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+            No properties yet. Add a property and connect its booking calendar to start monitoring stays.
+          </p>
+        )}
         {properties.map((prop) => (
           <div key={prop._id} className="surface-card space-y-4 p-5 transition-all duration-200 hover:border-slate-300 sm:p-6">
             <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
@@ -67,7 +93,7 @@ export default function PropertiesPage() {
                 <span>Connected Feeds ({prop.calendarFeeds?.length || 0})</span>
                 <button
                   onClick={() => handleSyncNow(prop._id)}
-                  disabled={syncingId === prop._id}
+                  disabled={syncingId === prop._id || !prop.calendarFeeds?.length}
                   className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-transparent px-2.5 py-1 text-emerald-700 transition-all duration-200 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncingId === prop._id ? 'animate-spin' : ''}`} />

@@ -8,12 +8,18 @@ export default function HomePage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('stayshield_token');
-    if (token) {
-      router.replace('/dashboard');
-    } else {
-      setCheckingAuth(false);
-    }
+    let active = true;
+    const checkAuthentication = async () => {
+      await Promise.resolve();
+      const token = localStorage.getItem('stayshield_token');
+      if (!active) return;
+      if (token) router.replace('/dashboard');
+      else setCheckingAuth(false);
+    };
+    checkAuthentication();
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   // Jab tak token check ho raha hai, aapka original spinner dikhega

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { X, Calendar, CheckCircle2 } from 'lucide-react';
+import { X, Calendar, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '@/lib/api';
 
 export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
@@ -80,7 +80,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
           <h3 className="text-lg font-semibold tracking-tight text-slate-900">
             {step === 1 && 'Step 1: Add Rental Property'}
             {step === 2 && 'Step 2: Connect Booking Calendar (.ics)'}
-            {step === 3 && 'Calendar Synced!'}
+            {step === 3 && (syncResult?.syncStatus === 'Healthy' ? 'Calendar Synced!' : 'Calendar Sync Issue')}
           </h3>
           <button onClick={resetAndClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-slate-600 transition-all duration-200 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-emerald-700/30">
             <X className="w-5 h-5" />
@@ -237,8 +237,19 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
 
         {step === 3 && syncResult && (
           <div className="mt-6 text-center space-y-4">
-            <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
-            <h4 className="text-lg font-semibold tracking-tight text-slate-900">Sync Complete</h4>
+            {syncResult.syncStatus === 'Healthy' ? (
+              <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
+            ) : (
+              <AlertCircle className="w-12 h-12 text-amber-600 mx-auto" />
+            )}
+            <h4 className="text-lg font-semibold tracking-tight text-slate-900">
+              {syncResult.syncStatus === 'Healthy' ? 'Sync Complete' : 'Feed Connected, Sync Failed'}
+            </h4>
+            {syncResult.syncError && (
+              <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-800">
+                {syncResult.syncError}
+              </p>
+            )}
             <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
               <p className="text-slate-700">
                 Guest Bookings Scheduled:{' '}

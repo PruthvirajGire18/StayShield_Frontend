@@ -1,18 +1,24 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { formatINR } from '@/lib/currency';
 
 export default function TimelineCalendar({ properties, policies, ownerBlocks }) {
   const [days, setDays] = useState([]);
 
   useEffect(() => {
-    const generatedDays = Array.from({ length: 14 }, (_, i) => {
-      const d = new Date();
-      d.setUTCHours(0, 0, 0, 0);
-      d.setUTCDate(d.getUTCDate() + i);
-      return d;
+    let active = true;
+    Promise.resolve().then(() => {
+      const generatedDays = Array.from({ length: 14 }, (_, i) => {
+        const d = new Date();
+        d.setUTCHours(0, 0, 0, 0);
+        d.setUTCDate(d.getUTCDate() + i);
+        return d;
+      });
+      if (active) setDays(generatedDays);
     });
-    setDays(generatedDays);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const getDayStatus = (propertyId, dayDate) => {

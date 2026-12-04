@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { Plus, Shield, CalendarCheck, DollarSign, Home } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus, Shield, CalendarCheck, IndianRupee, Home } from 'lucide-react';
 import api from '@/lib/api';
 import AddPropertyModal from '@/components/AddPropertyModal';
 import TimelineCalendar from '@/components/TimelineCalendar';
@@ -16,25 +16,33 @@ export default function DashboardOverviewPage() {
   });
   const [timeline, setTimeline] = useState({ policies: [], ownerBlocks: [] });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async (isActive = () => true) => {
     try {
       const [propRes, polRes, timeRes] = await Promise.all([
         api.get('/properties'),
         api.get('/policies'),
         api.get('/policies/timeline'),
       ]);
+      if (!isActive()) return;
       setProperties(propRes.data.data);
       setSummary(polRes.data.data.summary);
       setTimeline(timeRes.data.data);
+      setLoadError('');
     } catch (err) {
       console.error('Failed to load dashboard:', err);
+      if (isActive()) setLoadError(err.response?.data?.message || 'Unable to load dashboard data');
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadDashboardData();
-  }, []);
+    let active = true;
+    Promise.resolve().then(() => loadDashboardData(() => active));
+    return () => {
+      active = false;
+    };
+  }, [loadDashboardData]);
 
   const kpis = [
     {
@@ -58,13 +66,18 @@ export default function DashboardOverviewPage() {
     {
       label: 'Projected / Total Spend',
       value: formatINR(summary.totalPremium),
-      icon: DollarSign,
+      icon: IndianRupee,
       color: 'text-slate-700 bg-slate-100',
     },
   ];
 
   return (
     <div className="space-y-7">
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+          {loadError}
+        </div>
+      )}
       <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Protection Overview</h1>

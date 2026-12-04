@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import {
   CheckCircle,
   XCircle,
@@ -9,7 +10,7 @@ import {
   Image as ImageIcon,
   Users,
   ShieldCheck,
-  DollarSign,
+  IndianRupee,
   AlertTriangle,
   Building2,
   RefreshCw,
@@ -39,21 +40,24 @@ export default function AdminWorkbenchPage() {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [syncingId, setSyncingId] = useState(null);
+  const [dataError, setDataError] = useState('');
 
-  const fetchData = async (role) => {
+  const fetchData = useCallback(async (role, initializeSelection = false, isActive = () => true) => {
     try {
       const claimsRes = await api.get('/claims/admin/all');
       const fetchedClaims = claimsRes.data.data || [];
+      if (!isActive()) return;
       setClaims(fetchedClaims);
+      setDataError('');
 
-      if (fetchedClaims.length > 0 && !selectedClaim) {
+      if (initializeSelection && fetchedClaims.length > 0) {
         const first = fetchedClaims[0];
         setSelectedClaim(first);
         setApprovedGross(first.totalClaimedAmount);
         setNotes(first.adjusterNotes || '');
       }
     } catch (err) {
-      console.error(err);
+      if (isActive()) setDataError(err.response?.data?.message || 'Unable to load claims');
     }
 
     if (role === 'super_admin') {
@@ -64,41 +68,55 @@ export default function AdminWorkbenchPage() {
           api.get('/admin/policies'),
           api.get('/admin/audit-logs'),
         ]);
+        if (!isActive()) return;
         setOverview(ovRes.data.data);
         setProperties(propRes.data.data || []);
         setPolicies(polRes.data.data || []);
         setAuditLogs(auditRes.data.data || []);
       } catch (err) {
-        console.error(err);
+        if (isActive()) setDataError(err.response?.data?.message || 'Unable to load admin data');
       }
     } else {
+      if (!isActive()) return;
       setOverview(null);
       setAuditLogs([]);
       setActiveTab('claims');
     }
-  };
+  }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('stayshield_token');
-    const saved = localStorage.getItem('stayshield_user');
-    const parsed = saved ? JSON.parse(saved) : null;
+    let active = true;
+    const authenticate = async () => {
+      await Promise.resolve();
+      const token = localStorage.getItem('stayshield_token');
+      const saved = localStorage.getItem('stayshield_user');
+      let parsed;
+      try {
+        parsed = saved ? JSON.parse(saved) : null;
+      } catch {
+        localStorage.removeItem('stayshield_user');
+        localStorage.removeItem('stayshield_token');
+      }
 
-    // 1. Not logged in -> redirect to login
-    if (!token || !parsed) {
-      router.replace('/login');
-      return;
-    }
+      if (!active) return;
+      if (!token || !parsed) {
+        router.replace('/login');
+        return;
+      }
+      if (!['super_admin', 'adjuster'].includes(parsed.role)) {
+        router.replace('/dashboard');
+        return;
+      }
 
-    // 2. Host or unauthorized role -> redirect to host dashboard
-    if (!['super_admin', 'adjuster'].includes(parsed.role)) {
-      router.replace('/dashboard');
-      return;
-    }
-
-    setCurrentUser(parsed);
-    setAuthChecked(true);
-    fetchData(parsed.role);
-  }, [router]);
+      setCurrentUser(parsed);
+      setAuthChecked(true);
+      await fetchData(parsed.role, true, () => active);
+    };
+    authenticate();
+    return () => {
+      active = false;
+    };
+  }, [fetchData, router]);
 
   if (!authChecked) {
     return (
@@ -167,6 +185,11 @@ export default function AdminWorkbenchPage() {
 
   return (
     <div className="space-y-6">
+      {dataError && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+          {dataError}
+        </div>
+      )}
       {/* Header & Navigation Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -258,7 +281,7 @@ export default function AdminWorkbenchPage() {
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Premium Volume</p>
               <p className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">{formatINR(overview.stats.totalPremiumVolume)}</p>
             </div>
-            <DollarSign className="h-6 w-6 text-slate-600" />
+            <IndianRupee className="h-6 w-6 text-slate-600" />
           </div>
           <div className="surface-card flex items-center justify-between p-4">
             <div>
@@ -398,11 +421,13 @@ export default function AdminWorkbenchPage() {
                     {selectedClaim.evidencePhotos?.length > 0 ? (
                       selectedClaim.evidencePhotos.map((url, idx) => (
                         <div key={idx} className="overflow-hidden rounded-lg border border-slate-200">
-                          <img
+                          <Image
                             src={url}
                             alt="Damage evidence"
+                            width={400}
+                            height={144}
+                            unoptimized
                             className="h-36 w-full object-cover"
-                            onError={(e) => (e.currentTarget.style.display = 'none')}
                           />
                           <a
                             href={url}

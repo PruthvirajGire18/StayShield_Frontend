@@ -9,16 +9,33 @@ export default function DashboardLayout({ children }) {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('stayshield_token');
-    const savedUser = localStorage.getItem('stayshield_user');
+    let active = true;
+    const loadAuthentication = async () => {
+      await Promise.resolve();
+      const token = localStorage.getItem('stayshield_token');
+      const savedUser = localStorage.getItem('stayshield_user');
 
-    if (!token) {
-      router.replace('/login');
-      return;
-    }
+      if (!token) {
+        router.replace('/login');
+        return;
+      }
 
-    if (savedUser) {
-      const parsedUser = JSON.parse(savedUser);
+      if (!savedUser) {
+        localStorage.removeItem('stayshield_token');
+        router.replace('/login');
+        return;
+      }
+
+      let parsedUser;
+      try {
+        parsedUser = JSON.parse(savedUser);
+      } catch {
+        localStorage.removeItem('stayshield_user');
+        localStorage.removeItem('stayshield_token');
+        router.replace('/login');
+        return;
+      }
+      if (!active) return;
       setUser(parsedUser);
 
       if (
@@ -27,7 +44,11 @@ export default function DashboardLayout({ children }) {
       ) {
         router.replace('/dashboard/admin');
       }
-    }
+    };
+    loadAuthentication();
+    return () => {
+      active = false;
+    };
   }, [router, pathname]);
 
   return (

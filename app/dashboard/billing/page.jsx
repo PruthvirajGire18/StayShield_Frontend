@@ -7,14 +7,17 @@ import { formatINR } from '@/lib/currency';
 export default function BillingPage() {
   const [transactions, setTransactions] = useState([]);
   const [error, setError] = useState('');
+  const [gatewayStatus, setGatewayStatus] = useState('Checking');
 
   useEffect(() => {
     const fetchTransactions = async () => {
       try {
         const response = await api.get('/billing/transactions');
         setTransactions(response.data.data || []);
+        setGatewayStatus(response.data.gatewayStatus || 'Unavailable');
       } catch (err) {
         setError(err.response?.data?.message || 'Unable to load transaction ledger');
+        setGatewayStatus('Unavailable');
       }
     };
 
@@ -42,7 +45,7 @@ export default function BillingPage() {
     { label: 'Claim Payouts Received', value: formatINR(totals.payouts), icon: IndianRupee },
     {
       label: 'Razorpay Gateway Status',
-      value: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ? 'Configured' : 'Unavailable',
+      value: gatewayStatus,
       icon: ShieldCheck,
     },
   ];

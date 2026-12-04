@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FileDown, Zap } from 'lucide-react';
 import api from '@/lib/api';
 import { formatINR } from '@/lib/currency';
@@ -8,16 +8,27 @@ export default function PoliciesPage() {
   const [policies, setPolicies] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [loadingId, setLoadingId] = useState(null);
+  const [error, setError] = useState('');
 
-  const fetchPolicies = async () => {
-    const query = statusFilter ? `?status=${statusFilter}` : '';
-    const res = await api.get(`/policies${query}`);
-    setPolicies(res.data.data.policies);
-  };
+  const fetchPolicies = useCallback(async (isActive = () => true) => {
+    try {
+      const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
+      const res = await api.get(`/policies${query}`);
+      if (!isActive()) return;
+      setPolicies(res.data.data.policies);
+      setError('');
+    } catch (err) {
+      if (isActive()) setError(err.response?.data?.message || 'Unable to load policies');
+    }
+  }, [statusFilter]);
 
   useEffect(() => {
-    fetchPolicies();
-  }, [statusFilter]);
+    let active = true;
+    Promise.resolve().then(() => fetchPolicies(() => active));
+    return () => {
+      active = false;
+    };
+  }, [fetchPolicies]);
 
   const handlePayment = async (policy) => {
     setLoadingId(policy._id);
@@ -103,6 +114,11 @@ export default function PoliciesPage() {
       </div>
 
       <div className="table-shell">
+        {error && (
+          <div role="alert" className="border-b border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+            {error}
+          </div>
+        )}
         <table className="w-full min-w-[960px] border-collapse text-left text-sm">
           <thead>
             <tr className="table-head">

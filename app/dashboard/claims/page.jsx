@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2, Upload, FileText, X, Loader2 } from 'lucide-react';
+import Image from 'next/image';
 import api from '@/lib/api';
 import { formatINR } from '@/lib/currency';
 
@@ -12,6 +13,7 @@ export default function ClaimsPage() {
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [uploadingInvoice, setUploadingInvoice] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const [form, setForm] = useState({
     policyId: '',
@@ -24,23 +26,36 @@ export default function ClaimsPage() {
     damagedItems: [{ itemName: '', category: 'Furniture', estimatedCost: '' }],
   });
 
-  const loadData = async () => {
+  const loadData = useCallback(async (isActive = () => true) => {
     try {
       const [claimsRes, polRes] = await Promise.all([api.get('/claims'), api.get('/policies')]);
+      if (!isActive()) return;
       setClaims(claimsRes.data.data);
-      const valid = polRes.data.data.policies.filter((p) => ['Active', 'Completed'].includes(p.status));
+      const now = Date.now();
+      const valid = polRes.data.data.policies.filter(
+        (policy) =>
+          ['Active', 'Completed'].includes(policy.status) &&
+          now <= new Date(policy.coverageEndsAt || policy.checkOutDate).getTime() + 72 * 60 * 60 * 1000
+      );
       setEligiblePolicies(valid);
-      if (valid.length > 0 && !form.policyId) {
-        setForm((prev) => ({ ...prev, policyId: valid[0]._id }));
-      }
+      setForm((prev) =>
+        valid.some((policy) => policy._id === prev.policyId)
+          ? prev
+          : { ...prev, policyId: valid[0]?._id || '' }
+      );
+      setLoadError('');
     } catch (err) {
-      console.error(err);
+      if (isActive()) setLoadError(err.response?.data?.message || 'Unable to load claims');
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    Promise.resolve().then(() => loadData(() => active));
+    return () => {
+      active = false;
+    };
+  }, [loadData]);
 
   const addItemRow = () => {
     setForm({
@@ -183,6 +198,12 @@ export default function ClaimsPage() {
           </p>
         </div>
 
+        {loadError && (
+          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+            {loadError}
+          </div>
+        )}
+
         <button
           onClick={() => setShowForm(!showForm)}
           className="btn-primary"
@@ -199,7 +220,7 @@ export default function ClaimsPage() {
 
           {eligiblePolicies.length === 0 ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-              You need at least one <strong>Active</strong> policy to file a claim. Go to{' '}
+              You need an active or recently completed policy within its 72-hour claim window. Go to{' '}
               <strong>Policy Ledger</strong> and use &quot;Pay &amp; Activate&quot; on a scheduled stay first.
             </div>
           ) : (
@@ -357,7 +378,14 @@ export default function ClaimsPage() {
                     <div className="mt-3 grid grid-cols-3 gap-2">
                       {form.evidencePhotos.map((url, idx) => (
                         <div key={idx} className="group relative overflow-hidden rounded-lg border border-slate-200">
-                          <img src={url} alt={`Evidence ${idx + 1}`} className="h-20 w-full object-cover" />
+                          <Image
+                            src={url}
+                            alt={`Evidence ${idx + 1}`}
+                            width={240}
+                            height={80}
+                            unoptimized
+                            className="h-20 w-full object-cover"
+                          />
                           <button
                             type="button"
                             onClick={() => removePhoto(idx)}
