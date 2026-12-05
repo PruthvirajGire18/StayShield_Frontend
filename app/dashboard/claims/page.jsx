@@ -1,13 +1,20 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, Upload, FileText, X, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Trash2, Upload, FileText, X, Loader2, Eye, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import api from '@/lib/api';
+import { TableSkeleton } from '@/components/Skeletons';
+import { useToast } from '@/components/ToastProvider';
 import { formatINR } from '@/lib/currency';
 
 export default function ClaimsPage() {
+  const { toast } = useToast();
   const [claims, setClaims] = useState([]);
   const [eligiblePolicies, setEligiblePolicies] = useState([]);
+  const [payoutConfigured, setPayoutConfigured] = useState(true);
+  const [loadingList, setLoadingList] = useState(true);
+  const [selectedClaim, setSelectedClaim] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -28,9 +35,14 @@ export default function ClaimsPage() {
 
   const loadData = useCallback(async (isActive = () => true) => {
     try {
-      const [claimsRes, polRes] = await Promise.all([api.get('/claims'), api.get('/policies')]);
+      const [claimsRes, polRes, payoutRes] = await Promise.all([
+        api.get('/claims'),
+        api.get('/policies'),
+        api.get('/billing/payout-method'),
+      ]);
       if (!isActive()) return;
       setClaims(claimsRes.data.data);
+      setPayoutConfigured(Boolean(payoutRes.data?.data?.configured));
       const now = Date.now();
       const valid = polRes.data.data.policies.filter(
         (policy) =>
@@ -46,6 +58,8 @@ export default function ClaimsPage() {
       setLoadError('');
     } catch (err) {
       if (isActive()) setLoadError(err.response?.data?.message || 'Unable to load claims');
+    } finally {
+      if (isActive()) setLoadingList(false);
     }
   }, []);
 
@@ -56,6 +70,15 @@ export default function ClaimsPage() {
       active = false;
     };
   }, [loadData]);
+
+  useEffect(() => {
+    if (!selectedClaim) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSelectedClaim(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedClaim]);
 
   const addItemRow = () => {
     setForm({
@@ -78,7 +101,6 @@ export default function ClaimsPage() {
     setForm({ ...form, damagedItems: updated });
   };
 
-  // Upload multiple damage photos to Cloudinary
   const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -113,7 +135,6 @@ export default function ClaimsPage() {
     }));
   };
 
-  // Upload repair invoice PDF/image to Cloudinary
   const handleInvoiceUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -164,6 +185,11 @@ export default function ClaimsPage() {
 
       await api.post('/claims', payload);
       setShowForm(false);
+      toast({
+        type: 'success',
+        title: 'Claim submitted',
+        message: 'Your damage report has been sent to the adjuster workbench.',
+      });
       setForm({
         policyId: eligiblePolicies[0]?._id || '',
         incidentDate: '',
@@ -183,40 +209,90 @@ export default function ClaimsPage() {
   };
 
   const statusBadge = (status) => {
-    if (status === 'Approved' || status === 'Paid') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    if (status === 'Rejected') return 'bg-rose-50 text-rose-700 border-rose-200';
-    return 'bg-amber-50 text-amber-800 border-amber-200';
+    if (status === 'Approved' || status === 'Paid') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+    if (status === 'Rejected') return 'border-rose-200 bg-rose-50 text-rose-700';
+    return 'border-amber-200 bg-amber-50 text-amber-800';
   };
+
+  const statusDot = (status) => {
+    if (status === 'Approved' || status === 'Paid') return 'bg-emerald-600';
+    if (status === 'Rejected') return 'bg-rose-600';
+    return 'bg-amber-500';
+  };
+
+  const claimedTotalPreview = form.damagedItems.reduce(
+    (sum, item) => sum + (Number(item.estimatedCost) || 0),
+    0
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col items-start justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Damage Claims Center</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="section-eyebrow">Incident Reporting</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+            Damage Claims Center
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
             Submit accidental guest damage reports within 72 hours of check-out.
           </p>
         </div>
 
-        {loadError && (
-          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
-            {loadError}
-          </div>
-        )}
-
         <button
           onClick={() => setShowForm(!showForm)}
-          className="btn-primary"
+          className={showForm ? 'btn-secondary shrink-0' : 'btn-primary shrink-0'}
         >
-          <Plus className="w-4 h-4" />
-          {showForm ? 'Close Form' : 'File New Claim'}
+          {showForm ? (
+            <>
+              <X className="h-4 w-4" />
+              Close Form
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" />
+              File New Claim
+            </>
+          )}
         </button>
       </div>
 
-      {/* Claim Submission Wizard */}
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {loadError}
+        </div>
+      )}
+
+      {!payoutConfigured && (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 sm:flex-row sm:items-center">
+          <span>
+            Add your <strong>UPI ID or Bank account</strong> so adjusters can transfer approved claim payouts.
+          </span>
+          <Link href="/dashboard/billing" className="shrink-0 font-semibold text-amber-950 underline hover:no-underline">
+            Configure in Billing &amp; Ledger →
+          </Link>
+        </div>
+      )}
+
       {showForm && (
         <div className="surface-card p-5 sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold tracking-tight text-slate-900">New Damage Claim Report</h2>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight text-slate-950">
+                New Damage Claim Report
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Provide itemized repair estimates and photo evidence for adjuster review.
+              </p>
+            </div>
+            {eligiblePolicies.length > 0 && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+                <span className="text-slate-500">Estimated Total: </span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {formatINR(claimedTotalPreview)}
+                </span>
+              </div>
+            )}
+          </div>
 
           {eligiblePolicies.length === 0 ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
@@ -224,16 +300,16 @@ export default function ClaimsPage() {
               <strong>Policy Ledger</strong> and use &quot;Pay &amp; Activate&quot; on a scheduled stay first.
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+                <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
                   {error}
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">Select Active Policy</label>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">Select Eligible Policy</label>
                   <select
                     required
                     value={form.policyId}
@@ -249,7 +325,7 @@ export default function ClaimsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">Incident Date</label>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">Incident Date</label>
                   <input
                     type="date"
                     required
@@ -260,7 +336,7 @@ export default function ClaimsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     Booking Confirmation Code
                   </label>
                   <input
@@ -273,21 +349,22 @@ export default function ClaimsPage() {
                 </div>
               </div>
 
-              {/* Itemized Damaged Assets */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-800">Damaged Items & Repair Estimates</label>
+              <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Damaged Items &amp; Repair Estimates
+                  </label>
                   <button
                     type="button"
                     onClick={addItemRow}
-                    className="rounded-lg px-2.5 py-2 text-xs font-semibold text-emerald-700 transition-all duration-200 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
+                    className="btn-secondary min-h-8 px-2.5 py-1 text-xs"
                   >
-                    + Add Another Item
+                    <Plus className="h-3.5 w-3.5" /> Add Item
                   </button>
                 </div>
 
                 {form.damagedItems.map((item, idx) => (
-                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div key={idx} className="grid grid-cols-1 items-center gap-2.5 sm:grid-cols-12">
                     <input
                       type="text"
                       required
@@ -320,16 +397,17 @@ export default function ClaimsPage() {
                     <button
                       type="button"
                       onClick={() => removeItemRow(idx)}
-                      className="flex min-h-10 items-center justify-center rounded-lg border border-transparent text-slate-600 transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-emerald-700/30 sm:col-span-1"
+                      aria-label="Remove item"
+                      className="flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:col-span-1"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Incident Description</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">Incident Description</label>
                 <textarea
                   rows={3}
                   required
@@ -341,21 +419,19 @@ export default function ClaimsPage() {
                 />
               </div>
 
-              {/* Direct Cloudinary File Uploads */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Damage Photos Upload */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     Damage Photos (Evidence)
                   </label>
-                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center transition-all duration-200 hover:border-emerald-300 hover:bg-slate-50">
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-5 text-center transition-colors hover:border-emerald-600/50 hover:bg-emerald-50/30">
                     {uploadingPhotos ? (
                       <div className="flex items-center gap-2 text-sm font-medium text-emerald-700">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Uploading photos...
+                        <Loader2 className="h-4 w-4 animate-spin" /> Uploading photos...
                       </div>
                     ) : (
                       <>
-                        <Upload className="mb-1 h-5 w-5 text-slate-600" />
+                        <Upload className="mb-1.5 h-5 w-5 text-slate-500" />
                         <span className="text-xs font-semibold text-slate-800">
                           Click to upload damage photos
                         </span>
@@ -389,9 +465,10 @@ export default function ClaimsPage() {
                           <button
                             type="button"
                             onClick={() => removePhoto(idx)}
-                            className="absolute right-1 top-1 rounded-full bg-white/95 p-1 text-white hover:bg-rose-600"
+                            aria-label={`Remove evidence photo ${idx + 1}`}
+                            className="absolute right-1.5 top-1.5 rounded-full bg-slate-900/80 p-1 text-white hover:bg-rose-600"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="h-3 w-3" />
                           </button>
                         </div>
                       ))}
@@ -399,19 +476,18 @@ export default function ClaimsPage() {
                   )}
                 </div>
 
-                {/* Repair Invoice PDF Upload */}
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     Repair Quote / Invoice (PDF or Image)
                   </label>
-                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center transition-all duration-200 hover:border-emerald-300 hover:bg-slate-50">
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-5 text-center transition-colors hover:border-emerald-600/50 hover:bg-emerald-50/30">
                     {uploadingInvoice ? (
                       <div className="flex items-center gap-2 text-sm font-medium text-emerald-700">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Uploading invoice...
+                        <Loader2 className="h-4 w-4 animate-spin" /> Uploading invoice...
                       </div>
                     ) : (
                       <>
-                        <FileText className="mb-1 h-5 w-5 text-slate-600" />
+                        <FileText className="mb-1.5 h-5 w-5 text-slate-500" />
                         <span className="text-xs font-semibold text-slate-800">
                           Click to upload repair invoice
                         </span>
@@ -435,84 +511,279 @@ export default function ClaimsPage() {
                         href={form.repairInvoiceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 truncate font-semibold text-emerald-700"
+                        className="flex items-center gap-1.5 truncate font-semibold text-emerald-800"
                       >
-                        <FileText className="w-4 h-4 shrink-0" />
+                        <FileText className="h-4 w-4 shrink-0" />
                         <span className="truncate">{form.repairInvoiceName || 'Uploaded Invoice'}</span>
                       </a>
                       <button
                         type="button"
                         onClick={() => setForm({ ...form, repairInvoiceUrl: '', repairInvoiceName: '' })}
-                        className="ml-2 text-slate-600 hover:text-rose-700"
+                        aria-label="Remove invoice"
+                        className="ml-2 text-slate-500 hover:text-rose-700"
                       >
-                        <X className="w-4 h-4" />
+                        <X className="h-4 w-4" />
                       </button>
                     </div>
                   )}
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={loading || uploadingPhotos || uploadingInvoice}
-                className="btn-primary min-h-11 px-6"
-              >
-                {loading ? 'Submitting Claim...' : 'Submit Claim for Review'}
-              </button>
+              <div className="flex justify-end border-t border-slate-100 pt-4">
+                <button
+                  type="submit"
+                  disabled={loading || uploadingPhotos || uploadingInvoice}
+                  className="btn-primary px-6"
+                >
+                  {loading ? 'Submitting Claim...' : 'Submit Claim for Review'}
+                </button>
+              </div>
             </form>
           )}
         </div>
       )}
 
-      {/* Host Claims History List */}
-      <div className="table-shell">
-        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="table-head">
-              <th className="py-3.5 px-4">Claim #</th>
-              <th className="py-3.5 px-4">Property / Policy</th>
-              <th className="py-3.5 px-4">Items Damaged</th>
-              <th className="py-3.5 px-4">Claimed</th>
-              <th className="py-3.5 px-4">Approved Payout</th>
-              <th className="py-3.5 px-4">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200/70">
-            {claims.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-12 text-center text-sm text-slate-500">
-                  No damage claims filed yet.
-                </td>
+      {loadingList ? (
+        <TableSkeleton rows={3} cols={6} />
+      ) : (
+        <div className="table-shell">
+          <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="table-head">
+                <th className="px-4 py-3.5">Claim #</th>
+                <th className="px-4 py-3.5">Property / Policy</th>
+                <th className="px-4 py-3.5">Items Damaged</th>
+                <th className="px-4 py-3.5">Claimed</th>
+                <th className="px-4 py-3.5">Approved Payout</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-4 py-3.5 text-right">Details</th>
               </tr>
-            ) : (
-              claims.map((clm) => (
-                <tr key={clm._id} className="table-row">
-                  <td className="px-4 py-4 font-mono font-medium text-slate-800">{clm.claimNumber}</td>
-                  <td className="px-4 py-4">
-                    <div className="font-medium text-slate-900">{clm.propertyId?.title}</div>
-                    <div className="mt-1 text-xs text-slate-500">{clm.policyId?.policyNumber}</div>
-                  </td>
-                  <td className="px-4 py-4 text-slate-700">
-                    {clm.damagedItems?.map((i) => i.itemName).join(', ')}
-                  </td>
-                  <td className="px-4 py-4 font-medium text-slate-800 tabular-nums">{formatINR(clm.totalClaimedAmount)}</td>
-                  <td className="px-4 py-4 font-semibold text-emerald-700 tabular-nums">
-                    {clm.approvedPayoutAmount > 0 ? formatINR(clm.approvedPayoutAmount) : '—'}
-                  </td>
-                  <td className="px-4 py-4">
-                    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusBadge(clm.status)}`}>
-                      {clm.status}
-                    </span>
-                    {clm.adjusterNotes && (
-                      <p className="mt-1 text-xs text-slate-600">Note: {clm.adjusterNotes}</p>
-                    )}
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {claims.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-14 text-center text-sm text-slate-500">
+                    No damage claims filed yet.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                claims.map((clm) => (
+                  <tr key={clm._id} className="table-row">
+                    <td className="px-4 py-3.5 font-mono text-xs font-semibold text-slate-800">
+                      {clm.claimNumber}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="font-medium text-slate-900">{clm.propertyId?.title}</div>
+                      <div className="mt-0.5 font-mono text-xs text-slate-500">{clm.policyId?.policyNumber}</div>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-700">
+                      {clm.damagedItems?.map((i) => i.itemName).join(', ')}
+                    </td>
+                    <td className="px-4 py-3.5 font-medium text-slate-800 tabular-nums">
+                      {formatINR(clm.totalClaimedAmount)}
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-emerald-700 tabular-nums">
+                      <div>{clm.approvedPayoutAmount > 0 ? formatINR(clm.approvedPayoutAmount) : '—'}</div>
+                      {clm.payoutReferenceId && (
+                        <div className="mt-0.5 font-mono text-[11px] font-normal text-slate-500">
+                          Ref: {clm.payoutReferenceId}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadge(
+                          clm.status
+                        )}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${statusDot(clm.status)}`} />
+                        {clm.status.replace('_', ' ')}
+                      </span>
+                      {clm.adjusterNotes && (
+                        <p className="mt-1 text-xs text-slate-500">Note: {clm.adjusterNotes}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedClaim(clm)}
+                        className="btn-secondary min-h-8 px-2.5 py-1 text-xs"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Host Claim Details Modal */}
+      {selectedClaim && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedClaim(null)}
+        >
+          <div
+            className="surface-raised max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-xs">
+              <div>
+                <p className="section-eyebrow">Claim Record</p>
+                <h2 className="mt-0.5 font-mono text-base font-semibold text-slate-950">
+                  {selectedClaim.claimNumber}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedClaim(null)}
+                aria-label="Close claim details"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-6 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <p className="font-semibold text-slate-900">{selectedClaim.propertyId?.title}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Policy {selectedClaim.policyId?.policyNumber} · Incident{' '}
+                    {new Date(selectedClaim.incidentDate).toLocaleDateString('en-IN')}
+                  </p>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadge(
+                    selectedClaim.status
+                  )}`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${statusDot(selectedClaim.status)}`} />
+                  {selectedClaim.status.replace('_', ' ')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs">
+                <div>
+                  <span className="text-slate-500">Claimed</span>
+                  <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
+                    {formatINR(selectedClaim.totalClaimedAmount)}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-500">Deductible</span>
+                  <p className="mt-0.5 font-semibold text-slate-900 tabular-nums">
+                    {formatINR(selectedClaim.deductibleApplied || 0)}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-500">Approved Payout</span>
+                  <p className="mt-0.5 font-semibold text-emerald-700 tabular-nums">
+                    {selectedClaim.approvedPayoutAmount > 0
+                      ? formatINR(selectedClaim.approvedPayoutAmount)
+                      : '—'}
+                  </p>
+                </div>
+              </div>
+
+              {selectedClaim.payoutReferenceId && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
+                  <span className="font-semibold">Payout Settled</span> · Ref:{' '}
+                  <span className="font-mono">{selectedClaim.payoutReferenceId}</span>
+                  {selectedClaim.payoutMethodSnapshot && (
+                    <span className="ml-2 text-emerald-800">({selectedClaim.payoutMethodSnapshot})</span>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <p className="section-eyebrow mb-1.5">Description</p>
+                <p className="rounded-lg border border-slate-200/80 bg-slate-50/50 p-3 text-xs leading-6 text-slate-700">
+                  {selectedClaim.description}
+                </p>
+              </div>
+
+              <div>
+                <p className="section-eyebrow mb-1.5">Damaged Items</p>
+                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200/80 text-xs">
+                  {selectedClaim.damagedItems?.map((item, idx) => (
+                    <li key={idx} className="flex items-center justify-between px-3 py-2">
+                      <span className="text-slate-800">
+                        {item.itemName}{' '}
+                        <span className="text-slate-400">({item.category?.replace('_', ' ')})</span>
+                      </span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        {formatINR(item.estimatedCost)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {selectedClaim.adjusterNotes && (
+                <div>
+                  <p className="section-eyebrow mb-1.5">Adjuster Notes</p>
+                  <p className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">
+                    {selectedClaim.adjusterNotes}
+                  </p>
+                </div>
+              )}
+
+              {(selectedClaim.evidencePhotos?.length > 0 || selectedClaim.repairInvoiceUrl) && (
+                <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                  <p className="section-eyebrow">Submitted Evidence</p>
+                  {selectedClaim.evidencePhotos?.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {selectedClaim.evidencePhotos.map((url, idx) => (
+                        <a
+                          key={idx}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group overflow-hidden rounded-lg border border-slate-200"
+                        >
+                          <Image
+                            src={url}
+                            alt={`Evidence ${idx + 1}`}
+                            width={240}
+                            height={112}
+                            unoptimized
+                            className="h-28 w-full object-cover transition-transform group-hover:scale-105"
+                          />
+                          <div className="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-700">
+                            <span className="flex items-center gap-1">
+                              <ImageIcon className="h-3 w-3" /> Photo #{idx + 1}
+                            </span>
+                            <ExternalLink className="h-3 w-3 text-slate-400" />
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
+                  {selectedClaim.repairInvoiceUrl && (
+                    <a
+                      href={selectedClaim.repairInvoiceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                    >
+                      <span className="flex items-center gap-2 text-rose-700">
+                        <FileText className="h-4 w-4" /> View Repair Quote / Invoice
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

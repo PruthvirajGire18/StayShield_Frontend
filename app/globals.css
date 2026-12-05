@@ -2,14 +2,15 @@
 
 :root {
   color-scheme: light;
-  --background: #f8fafc;
+  --background: #f7f8fa;
   --surface: #ffffff;
   --surface-muted: #f1f5f9;
   --border: #e2e8f0;
   --foreground: #0f172a;
   --muted: #64748b;
   --brand: #047857;
-  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
@@ -18,13 +19,14 @@
   }
 
   body {
-    @apply min-h-full bg-slate-50 text-slate-900 antialiased;
+    @apply min-h-full bg-[#f7f8fa] text-slate-900 antialiased;
     font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   button,
   a {
-    @apply transition-all duration-200 ease-out;
+    @apply transition-all duration-150 ease-out;
   }
 
   button {
@@ -32,7 +34,7 @@
   }
 
   button:disabled {
-    @apply cursor-not-allowed opacity-60;
+    @apply cursor-not-allowed opacity-55;
   }
 
   :focus-visible {
@@ -42,8 +44,8 @@
   input,
   select,
   textarea {
-    @apply rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400;
-    @apply transition-colors duration-200 ease-out;
+    @apply rounded-lg border border-slate-300/90 bg-white text-slate-900 placeholder:text-slate-400;
+    @apply transition-colors duration-150 ease-out;
   }
 
   input:focus,
@@ -59,45 +61,49 @@
 
 @layer components {
   .surface-card {
-    @apply rounded-xl border border-slate-200 bg-white;
+    @apply rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
   }
 
   .surface-raised {
-    @apply rounded-xl border border-slate-200 bg-white;
+    @apply rounded-xl border border-slate-200/90 bg-white shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)];
   }
 
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5;
-    @apply text-sm font-semibold text-white transition-all duration-200 ease-out;
-    @apply hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-700/30;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2;
+    @apply text-sm font-medium text-white shadow-[0_1px_2px_rgba(4,120,87,0.2)] transition-all duration-150 ease-out;
+    @apply hover:bg-emerald-800 active:translate-y-px focus-visible:ring-2 focus-visible:ring-emerald-700/30;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300;
-    @apply bg-white px-4 py-2.5 text-sm font-medium text-slate-700;
-    @apply transition-all duration-200 ease-out hover:border-slate-400 hover:bg-slate-50;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300/90;
+    @apply bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)];
+    @apply transition-all duration-150 ease-out hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 active:translate-y-px;
   }
 
   .field-control {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5;
-    @apply text-sm text-slate-900 placeholder:text-slate-400;
-    @apply transition-all duration-200 ease-out focus:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/20;
+    @apply w-full rounded-lg border border-slate-300/90 bg-white px-3.5 py-2.5;
+    @apply text-sm text-slate-900 placeholder:text-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.02)];
+    @apply transition-all duration-150 ease-out hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/20;
   }
 
   .table-shell {
-    @apply overflow-x-auto rounded-xl border border-slate-200 bg-white;
+    @apply overflow-x-auto rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)];
   }
 
   .table-head {
-    @apply border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;
+    @apply border-b border-slate-200/90 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500;
   }
 
   .table-row {
-    @apply border-b border-slate-100 transition-colors duration-200 hover:bg-slate-50;
+    @apply border-b border-slate-100 transition-colors duration-150 hover:bg-slate-50/80;
   }
 
   .status-positive {
-    @apply inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5;
     @apply text-xs font-medium text-emerald-800;
+  }
+
+  .section-eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500;
   }
 }

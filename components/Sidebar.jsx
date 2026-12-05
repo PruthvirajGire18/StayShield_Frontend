@@ -20,15 +20,15 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="flex min-h-screen w-64 flex-col border-r border-slate-200 bg-slate-50 text-slate-700">
-      <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-6 text-lg font-semibold tracking-tight text-slate-900">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50">
-          <ShieldCheck className="h-5 w-5 text-emerald-700" />
+    <aside className="flex min-h-screen w-60 flex-col border-r border-slate-200/90 bg-white text-slate-700">
+      <div className="flex h-14 items-center gap-2.5 border-b border-slate-200/80 px-4 text-base font-semibold tracking-tight text-slate-900">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white">
+          <ShieldCheck className="h-4 w-4" />
         </span>
         <span>StayShield</span>
       </div>
 
-      <nav className="flex-1 space-y-1.5 p-3">
+      <nav className="flex-1 space-y-1 p-3">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -36,26 +36,26 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-emerald-700/30 ${
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                  ? 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200/80'
+                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="h-4 w-4" />
               {item.name}
             </Link>
           );
         })}
       </nav>
 
-      <div className="border-t border-slate-200 p-3">
+      <div className="border-t border-slate-200/80 p-3">
         <button
           onClick={handleLogout}
-          className="flex min-h-10 w-full items-center gap-3 rounded-lg border border-transparent px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-all duration-200 ease-out hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-emerald-700/30"
+          className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
         >
-          <LogOut className="w-4 h-4" />
-          Sign Out
+          <LogOut className="h-4 w-4" />
+          Sign out
         </button>
       </div>
     </aside>

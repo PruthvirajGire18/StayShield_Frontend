@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { ToastProvider } from "@/components/ToastProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +14,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "StayShield | Property Protection",
-  description: "Manage property protection, policies, and damage claims with StayShield.",
+  title: {
+    default: "StayShield | Per-Night Short-Term Rental Protection",
+    template: "%s | StayShield",
+  },
+  description:
+    "Automated per-night property damage protection for Airbnb, Vrbo, Booking.com, and Direct short-term rental hosts.",
+  keywords: [
+    "short-term rental insurance",
+    "Airbnb host protection",
+    "per-night property insurance",
+    "StayShield",
+  ],
+  openGraph: {
+    title: "StayShield | Per-Night Short-Term Rental Protection",
+    description:
+      "Insure occupied guest nights automatically via iCal sync, activate coverage per stay, and settle damage claims transparently.",
+    type: "website",
+    siteName: "StayShield",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "StayShield | Per-Night Short-Term Rental Protection",
+    description:
+      "Insure occupied guest nights automatically via iCal sync and manage claims in one ledger.",
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -24,7 +48,7 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       </body>
     </html>

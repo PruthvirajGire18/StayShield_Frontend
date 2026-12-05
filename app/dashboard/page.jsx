@@ -1,9 +1,12 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Shield, CalendarCheck, IndianRupee, Home } from 'lucide-react';
+import Link from 'next/link';
+import axios from 'axios';
+import { Plus, Shield, CalendarCheck, IndianRupee, Home, ArrowRight } from 'lucide-react';
 import api from '@/lib/api';
 import AddPropertyModal from '@/components/AddPropertyModal';
 import TimelineCalendar from '@/components/TimelineCalendar';
+import { KpiGridSkeleton } from '@/components/Skeletons';
 import { formatINR } from '@/lib/currency';
 
 export default function DashboardOverviewPage() {
@@ -15,10 +18,17 @@ export default function DashboardOverviewPage() {
     totalPremium: 0,
   });
   const [timeline, setTimeline] = useState({ policies: [], ownerBlocks: [] });
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const loadDashboardData = useCallback(async (isActive = () => true) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('stayshield_token') : null;
+    if (!token) {
+      if (isActive()) setLoading(false);
+      return;
+    }
+
     try {
       const [propRes, polRes, timeRes] = await Promise.all([
         api.get('/properties'),
@@ -31,8 +41,11 @@ export default function DashboardOverviewPage() {
       setTimeline(timeRes.data.data);
       setLoadError('');
     } catch (err) {
-      console.error('Failed to load dashboard:', err);
-      if (isActive()) setLoadError(err.response?.data?.message || 'Unable to load dashboard data');
+      if (isActive() && !axios.isCancel(err) && err.response?.status !== 401) {
+        setLoadError(err.response?.data?.message || 'Unable to load dashboard data');
+      }
+    } finally {
+      if (isActive()) setLoading(false);
     }
   }, []);
 
@@ -48,78 +61,111 @@ export default function DashboardOverviewPage() {
     {
       label: 'Monitored Properties',
       value: properties.length,
+      sub: 'Active & draft listings',
       icon: Home,
-      color: 'text-slate-700 bg-slate-100',
+      accent: 'text-slate-700 bg-slate-100',
     },
     {
       label: 'Scheduled / Active Stays',
       value: summary.activeCount + summary.scheduledCount,
+      sub: `${summary.activeCount} active · ${summary.scheduledCount} scheduled`,
       icon: Shield,
-      color: 'text-emerald-700 bg-emerald-50',
+      accent: 'text-emerald-700 bg-emerald-50',
     },
     {
       label: 'Total Insured Nights',
       value: summary.totalInsuredNights,
+      sub: 'Excluding void & lapsed',
       icon: CalendarCheck,
-      color: 'text-slate-700 bg-slate-100',
+      accent: 'text-slate-700 bg-slate-100',
     },
     {
       label: 'Projected / Total Spend',
       value: formatINR(summary.totalPremium),
+      sub: 'Cumulative stay premiums',
       icon: IndianRupee,
-      color: 'text-slate-700 bg-slate-100',
+      accent: 'text-slate-700 bg-slate-100',
     },
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {loadError && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {loadError}
         </div>
       )}
-      <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+
+      <div className="flex flex-col items-start justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Protection Overview</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="section-eyebrow">Host Dashboard</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+            Protection Overview
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
             Automated per-night coverage synced directly with your booking calendars.
           </p>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="btn-primary"
-        >
-          <Plus className="w-4 h-4" />
+        <button onClick={() => setIsModalOpen(true)} className="btn-primary shrink-0">
+          <Plus className="h-4 w-4" />
           Add Property
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.label}
-              className="surface-card flex items-center justify-between p-5 transition-all duration-200 ease-out hover:border-slate-300 hover:bg-slate-100/70"
-            >
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">{item.label}</p>
-                <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">{item.value}</p>
-              </div>
-              <div className={`p-3 rounded-xl ${item.color}`}>
-                <Icon className="w-6 h-6" />
-              </div>
+      {loading ? (
+        <>
+          <KpiGridSkeleton count={4} />
+          <div className="surface-card h-64 animate-pulse bg-white" />
+        </>
+      ) : (
+        <>
+          {summary.scheduledCount > 0 && (
+            <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-900 sm:flex-row sm:items-center">
+              <span>
+                You have <strong className="tabular-nums">{summary.scheduledCount}</strong> scheduled{' '}
+                {summary.scheduledCount === 1 ? 'stay' : 'stays'} awaiting payment activation.
+              </span>
+              <Link
+                href="/dashboard/policies?status=Scheduled"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-sky-950 hover:underline"
+              >
+                Review &amp; Pay <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          );
-        })}
-      </div>
+          )}
 
-      {/* Visual Occupancy & Policy Timeline */}
-      <TimelineCalendar
-        properties={properties}
-        policies={timeline.policies}
-        ownerBlocks={timeline.ownerBlocks}
-      />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {kpis.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="surface-card flex flex-col justify-between p-5 transition-colors hover:border-slate-300"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                    <div className={`rounded-lg p-2 ${item.accent}`}>
+                      <Icon className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="mt-3">
+                    <p className="text-2xl font-semibold tracking-tight text-slate-950 tabular-nums">
+                      {item.value}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500 tabular-nums">{item.sub}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <TimelineCalendar
+            properties={properties}
+            policies={timeline.policies}
+            ownerBlocks={timeline.ownerBlocks}
+          />
+        </>
+      )}
 
       <AddPropertyModal
         isOpen={isModalOpen}
