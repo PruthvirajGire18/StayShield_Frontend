@@ -4,7 +4,7 @@ import { X, Calendar, CheckCircle2, AlertCircle, Plus, Trash2 } from 'lucide-rea
 import api from '@/lib/api';
 import IcalHelpAccordion from '@/components/IcalHelpAccordion';
 
-const createEmptyPropertyForm = () => ({
+const createEmptyPropertyForm = (defaultTier = 'Standard') => ({
   title: '',
   propertyType: 'Apartment',
   bedrooms: '',
@@ -14,7 +14,7 @@ const createEmptyPropertyForm = () => ({
   timezone: 'Asia/Kolkata',
   estimatedContentsValue: '',
   highValueItems: [],
-  coverageTier: 'Standard',
+  coverageTier: defaultTier,
   address: {
     streetAddress: '',
     city: '',
@@ -24,14 +24,19 @@ const createEmptyPropertyForm = () => ({
   },
 });
 
-export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
+export default function AddPropertyModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  defaultTier = 'Standard',
+}) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [createdPropertyId, setCreatedPropertyId] = useState(null);
   const [syncResult, setSyncResult] = useState(null);
 
-  const [propForm, setPropForm] = useState(createEmptyPropertyForm);
+  const [propForm, setPropForm] = useState(() => createEmptyPropertyForm(defaultTier));
 
   const [feedForm, setFeedForm] = useState({
     platform: 'Airbnb',
@@ -97,7 +102,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSuccess }) {
     setSyncResult(null);
     setError('');
     setCreatedPropertyId(null);
-    setPropForm(createEmptyPropertyForm());
+    setPropForm(createEmptyPropertyForm(defaultTier));
     setFeedForm({ platform: 'Airbnb', icalUrl: '' });
     onClose();
   };

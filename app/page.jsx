@@ -372,10 +372,18 @@ export default function HomePage() {
                   </div>
 
                   <Link
-                    href="/register"
+                    href={
+                      isLoggedIn
+                        ? dashboardHref === '/dashboard'
+                          ? `/dashboard/properties?tier=${encodeURIComponent(tier.name)}`
+                          : dashboardHref
+                        : '/register'
+                    }
                     className={`mt-7 w-full ${tier.recommended ? 'btn-primary' : 'btn-secondary'}`}
                   >
-                    Select {tier.name}
+                    {isLoggedIn && dashboardHref !== '/dashboard'
+                      ? 'Go to Dashboard'
+                      : `Select ${tier.name}`}
                   </Link>
                 </div>
               ))}

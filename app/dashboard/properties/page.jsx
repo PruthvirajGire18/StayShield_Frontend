@@ -21,6 +21,8 @@ import { CardGridSkeleton } from '@/components/Skeletons';
 import { useToast } from '@/components/ToastProvider';
 import { formatINR } from '@/lib/currency';
 
+const VALID_TIERS = ['Essential', 'Standard', 'Premier'];
+
 export default function PropertiesPage() {
   const { toast } = useToast();
   const [properties, setProperties] = useState([]);
@@ -33,6 +35,7 @@ export default function PropertiesPage() {
   const [confirmArchivePropId, setConfirmArchivePropId] = useState(null);
   const [archivingPropId, setArchivingPropId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTier, setSelectedTier] = useState(null);
   const [propertyToEdit, setPropertyToEdit] = useState(null);
   const [propertyForFeed, setPropertyForFeed] = useState(null);
   const [error, setError] = useState('');
@@ -61,7 +64,16 @@ export default function PropertiesPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.resolve().then(() => fetchProperties(() => active));
+    Promise.resolve().then(() => {
+      fetchProperties(() => active);
+      if (!active || typeof window === 'undefined') return;
+      const tierParam = new URLSearchParams(window.location.search).get('tier');
+      if (tierParam && VALID_TIERS.includes(tierParam)) {
+        setSelectedTier(tierParam);
+        setIsModalOpen(true);
+        window.history.replaceState({}, '', '/dashboard/properties');
+      }
+    });
     return () => {
       active = false;
     };
@@ -442,8 +454,13 @@ export default function PropertiesPage() {
       )}
 
       <AddPropertyModal
+        key={selectedTier || 'default'}
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        defaultTier={selectedTier || 'Standard'}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedTier(null);
+        }}
         onSuccess={fetchProperties}
       />
       <EditPropertyModal

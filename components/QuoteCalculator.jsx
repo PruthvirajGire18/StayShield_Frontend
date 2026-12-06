@@ -215,10 +215,20 @@ export default function QuoteCalculator({ isLoggedIn = false, dashboardHref = '/
           </div>
 
           <Link
-            href={isLoggedIn ? dashboardHref : '/register'}
+            href={
+              isLoggedIn
+                ? dashboardHref === '/dashboard'
+                  ? `/dashboard/properties?tier=${encodeURIComponent(coverageTier)}`
+                  : dashboardHref
+                : '/register'
+            }
             className="btn-primary mt-5 w-full"
           >
-            {isLoggedIn ? 'Go to Dashboard' : `Start with ${coverageTier}`}
+            {isLoggedIn
+              ? dashboardHref === '/dashboard'
+                ? `Continue with ${coverageTier}`
+                : 'Go to Dashboard'
+              : `Start with ${coverageTier}`}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
