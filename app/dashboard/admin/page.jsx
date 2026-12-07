@@ -47,6 +47,9 @@ export default function AdminWorkbenchPage() {
   const [payoutRefId, setPayoutRefId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [syncingId, setSyncingId] = useState(null);
+  const [refundingPolicyId, setRefundingPolicyId] = useState(null);
+  const [confirmRefundPolicy, setConfirmRefundPolicy] = useState(null);
+  const [refundReason, setRefundReason] = useState('');
   const [dataError, setDataError] = useState('');
 
   const fetchData = useCallback(async (role, initializeSelection = false, isActive = () => true) => {
@@ -205,6 +208,50 @@ export default function AdminWorkbenchPage() {
     }
   };
 
+  const handleAccountStatusChange = async (userId, nextStatus) => {
+    try {
+      await api.patch(`/admin/users/${userId}/status`, { accountStatus: nextStatus });
+      await fetchData(currentUser?.role);
+      toast({
+        type: 'success',
+        title: 'Account status updated',
+        message: `User status updated to ${nextStatus.replace('_', ' ')}.`,
+      });
+    } catch (err) {
+      toast({
+        type: 'error',
+        title: 'Status update failed',
+        message: err.response?.data?.message || 'Failed to update account status',
+      });
+    }
+  };
+
+  const handleRefundPolicy = async (policy) => {
+    if (!policy) return;
+    setRefundingPolicyId(policy._id);
+    try {
+      await api.post(`/admin/policies/${policy._id}/refund`, {
+        reason: refundReason.trim() || undefined,
+      });
+      setConfirmRefundPolicy(null);
+      setRefundReason('');
+      await fetchData(currentUser?.role);
+      toast({
+        type: 'success',
+        title: 'Policy refunded',
+        message: `${policy.policyNumber} has been canceled and refunded via Razorpay.`,
+      });
+    } catch (err) {
+      toast({
+        type: 'error',
+        title: 'Refund failed',
+        message: err.response?.data?.message || 'Could not process Razorpay refund',
+      });
+    } finally {
+      setRefundingPolicyId(null);
+    }
+  };
+
   const handlePropertyAction = async (propertyId, payload) => {
     setSyncingId(propertyId);
     try {
@@ -242,12 +289,14 @@ export default function AdminWorkbenchPage() {
   const claimBadgeClass = (status) => {
     if (status === 'Approved' || status === 'Paid') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
     if (status === 'Rejected') return 'border-rose-200 bg-rose-50 text-rose-700';
+    if (status === 'Withdrawn') return 'border-slate-200 bg-slate-100 text-slate-600';
     return 'border-amber-200 bg-amber-50 text-amber-800';
   };
 
   const claimBadgeDot = (status) => {
     if (status === 'Approved' || status === 'Paid') return 'bg-emerald-600';
     if (status === 'Rejected') return 'bg-rose-600';
+    if (status === 'Withdrawn') return 'bg-slate-400';
     return 'bg-amber-500';
   };
 
@@ -375,7 +424,7 @@ export default function AdminWorkbenchPage() {
         <div className="space-y-4">
           <div className="surface-card flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="flex flex-wrap gap-1.5">
-              {['ALL', 'Submitted', 'Under_Review', 'Approved', 'Paid', 'Rejected'].map((st) => (
+              {['ALL', 'Submitted', 'Under_Review', 'Approved', 'Paid', 'Rejected', 'Withdrawn'].map((st) => (
                 <button
                   key={st}
                   onClick={() => setClaimFilter(st)}
@@ -489,9 +538,15 @@ export default function AdminWorkbenchPage() {
                       {selectedClaim.propertyId?.title}
                     </h3>
                     <p className="mt-1 text-xs text-slate-600 tabular-nums">
-                      Policy Cap: {formatINR(selectedClaim.policyId?.coverageLimit)} · Deductible:{' '}
+                      Policy Cap: {formatINR(selectedClaim.policyId?.coverageLimit)} · Remaining Cap:{' '}
+                      {formatINR(selectedClaim.remainingCoverage ?? selectedClaim.policyId?.coverageLimit)} · Deductible:{' '}
                       {formatINR(selectedClaim.policyId?.deductibleAmount || 0)}
                     </p>
+                    {selectedClaim.policyUtilizedPayout > 0 && (
+                      <p className="mt-0.5 text-[11px] font-medium text-amber-700 tabular-nums">
+                        Prior payouts on this policy: {formatINR(selectedClaim.policyUtilizedPayout)}
+                      </p>
+                    )}
                   </div>
 
                   <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm text-slate-700">
@@ -666,7 +721,7 @@ export default function AdminWorkbenchPage() {
                       </label>
                       <input
                         type="number"
-                        disabled={['Approved', 'Paid', 'Rejected'].includes(selectedClaim.status)}
+                        disabled={['Approved', 'Paid', 'Rejected', 'Withdrawn'].includes(selectedClaim.status)}
                         value={approvedGross}
                         onChange={(e) => setApprovedGross(e.target.value)}
                         className="field-control tabular-nums disabled:bg-slate-100 disabled:text-slate-500"
@@ -674,11 +729,11 @@ export default function AdminWorkbenchPage() {
                       {['Submitted', 'Under_Review'].includes(selectedClaim.status) && (() => {
                         const grossVal = Math.max(0, Math.min(Number(approvedGross || 0), selectedClaim.totalClaimedAmount || 0));
                         const dedVal = selectedClaim.policyId?.deductibleAmount || 0;
-                        const capVal = selectedClaim.policyId?.coverageLimit || grossVal;
+                        const capVal = selectedClaim.remainingCoverage ?? selectedClaim.policyId?.coverageLimit ?? grossVal;
                         const estNet = Math.max(0, Math.min(grossVal - dedVal, capVal));
                         return (
                           <p className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-                            <span>After {formatINR(dedVal)} deductible (cap {formatINR(capVal)})</span>
+                            <span>After {formatINR(dedVal)} deductible (rem. cap {formatINR(capVal)})</span>
                             <span className="font-semibold text-emerald-700">Est. Payout: {formatINR(estNet)}</span>
                           </p>
                         );
@@ -688,7 +743,7 @@ export default function AdminWorkbenchPage() {
                       <label className="mb-1 block text-xs font-medium text-slate-700">Adjuster Notes</label>
                       <textarea
                         rows={2}
-                        disabled={selectedClaim.status === 'Paid' || selectedClaim.status === 'Rejected'}
+                        disabled={['Paid', 'Rejected', 'Withdrawn'].includes(selectedClaim.status)}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         className="field-control disabled:bg-slate-100 disabled:text-slate-500"
@@ -734,6 +789,10 @@ export default function AdminWorkbenchPage() {
                         {selectedClaim.payoutMethodSnapshot && (
                           <div className="mt-0.5 text-emerald-800">{selectedClaim.payoutMethodSnapshot}</div>
                         )}
+                      </div>
+                    ) : selectedClaim.status === 'Withdrawn' ? (
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                        This claim was withdrawn by the host prior to adjudication.
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-2.5">
@@ -870,112 +929,220 @@ export default function AdminWorkbenchPage() {
 
       {/* TAB 3: POLICIES LEDGER */}
       {isSuperAdmin && activeTab === 'policies' && (
-        <div className="table-shell">
-          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="table-head">
-                <th className="px-4 py-3.5">Policy #</th>
-                <th className="px-4 py-3.5">Property &amp; Host</th>
-                <th className="px-4 py-3.5">Stay Window</th>
-                <th className="px-4 py-3.5">Tier &amp; Limit</th>
-                <th className="px-4 py-3.5">Premium</th>
-                <th className="px-4 py-3.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {policies.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-500">
-                    No policies issued yet.
-                  </td>
+        <div className="space-y-4">
+          {confirmRefundPolicy && (
+            <div className="surface-card flex flex-col gap-3 border-rose-200 bg-rose-50/70 p-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex-1 space-y-2">
+                <p className="text-xs font-semibold text-rose-900">
+                  Issue full Razorpay refund for {confirmRefundPolicy.policyNumber} ({formatINR(confirmRefundPolicy.totalPremium)})?
+                </p>
+                <input
+                  type="text"
+                  value={refundReason}
+                  onChange={(e) => setRefundReason(e.target.value)}
+                  placeholder="Optional cancellation/refund reason..."
+                  className="field-control bg-white text-xs"
+                />
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmRefundPolicy(null);
+                    setRefundReason('');
+                  }}
+                  disabled={Boolean(refundingPolicyId)}
+                  className="btn-secondary min-h-9 px-3 py-1.5 text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRefundPolicy(confirmRefundPolicy)}
+                  disabled={refundingPolicyId === confirmRefundPolicy._id}
+                  className="inline-flex min-h-9 items-center rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {refundingPolicyId === confirmRefundPolicy._id ? 'Refunding...' : 'Confirm Refund'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="table-shell">
+            <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="table-head">
+                  <th className="px-4 py-3.5">Policy #</th>
+                  <th className="px-4 py-3.5">Property &amp; Host</th>
+                  <th className="px-4 py-3.5">Stay Window</th>
+                  <th className="px-4 py-3.5">Tier &amp; Limit</th>
+                  <th className="px-4 py-3.5">Premium</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
-              ) : (
-                policies.map((pol) => (
-                  <tr key={pol._id} className="table-row">
-                    <td className="px-4 py-3.5 font-mono text-xs font-semibold text-slate-800">
-                      {pol.policyNumber}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="font-medium text-slate-900">{pol.propertyId?.title}</div>
-                      <div className="mt-0.5 text-xs text-slate-500">{pol.hostId?.fullName}</div>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-700 tabular-nums">
-                      <div>
-                        {new Date(pol.checkInDate).toLocaleDateString('en-IN')} →{' '}
-                        {new Date(pol.checkOutDate).toLocaleDateString('en-IN')}
-                      </div>
-                      <div className="mt-0.5 text-slate-500">{pol.totalNights} nights</div>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs">
-                      <div className="font-medium text-slate-800">{pol.coverageTier}</div>
-                      <div className="mt-0.5 text-slate-500 tabular-nums">
-                        Cap: {formatINR(pol.coverageLimit)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 font-semibold text-slate-950 tabular-nums">
-                      {formatINR(pol.totalPremium)}{' '}
-                      <span className="text-xs font-normal text-slate-500">{pol.currency}</span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                          pol.status === 'Active'
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                            : 'border-slate-200 bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            pol.status === 'Active' ? 'bg-emerald-600' : 'bg-slate-400'
-                          }`}
-                        />
-                        {pol.status.replace('_', ' ')}
-                      </span>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {policies.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-12 text-center text-sm text-slate-500">
+                      No policies issued yet.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  policies.map((pol) => (
+                    <tr key={pol._id} className="table-row">
+                      <td className="px-4 py-3.5 font-mono text-xs font-semibold text-slate-800">
+                        {pol.policyNumber}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="font-medium text-slate-900">{pol.propertyId?.title}</div>
+                        <div className="mt-0.5 text-xs text-slate-500">{pol.hostId?.fullName}</div>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-slate-700 tabular-nums">
+                        <div>
+                          {new Date(pol.checkInDate).toLocaleDateString('en-IN')} →{' '}
+                          {new Date(pol.checkOutDate).toLocaleDateString('en-IN')}
+                        </div>
+                        <div className="mt-0.5 text-slate-500">{pol.totalNights} nights</div>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs">
+                        <div className="font-medium text-slate-800">{pol.coverageTier}</div>
+                        <div className="mt-0.5 text-slate-500 tabular-nums">
+                          Cap: {formatINR(pol.coverageLimit)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 font-semibold text-slate-950 tabular-nums">
+                        {formatINR(pol.totalPremium)}{' '}
+                        <span className="text-xs font-normal text-slate-500">{pol.currency}</span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                            pol.status === 'Active'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : pol.status === 'Canceled_Refunded' || pol.status === 'Payment_Failed'
+                              ? 'border-rose-200 bg-rose-50 text-rose-700'
+                              : 'border-slate-200 bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              pol.status === 'Active'
+                                ? 'bg-emerald-600'
+                                : pol.status === 'Canceled_Refunded' || pol.status === 'Payment_Failed'
+                                ? 'bg-rose-600'
+                                : 'bg-slate-400'
+                            }`}
+                          />
+                          {pol.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        {pol.status === 'Active' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmRefundPolicy(pol);
+                              setRefundReason('');
+                            }}
+                            disabled={refundingPolicyId === pol._id}
+                            className="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            Cancel &amp; Refund
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* TAB 4: USERS & ROLE MANAGEMENT */}
       {isSuperAdmin && activeTab === 'users' && overview && (
         <div className="table-shell">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[780px] border-collapse text-left text-sm">
             <thead>
               <tr className="table-head">
                 <th className="px-4 py-3.5">Name</th>
                 <th className="px-4 py-3.5">Email</th>
+                <th className="px-4 py-3.5">Account Status</th>
                 <th className="px-4 py-3.5">Current Role</th>
-                <th className="px-4 py-3.5 text-right">Change Role</th>
+                <th className="px-4 py-3.5 text-right">Governance Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {overview.users.map((u) => (
-                <tr key={u._id} className="table-row">
-                  <td className="px-4 py-3.5 font-medium text-slate-900">{u.fullName}</td>
-                  <td className="px-4 py-3.5 text-slate-600">{u.email}</td>
-                  <td className="px-4 py-3.5">
-                    <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium uppercase text-slate-700">
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <select
-                      value={u.role}
-                      onChange={(e) => handleRoleChange(u._id, e.target.value)}
-                      aria-label={`Change role for ${u.fullName}`}
-                      className="field-control inline-flex w-auto px-3 py-1.5 text-xs"
-                    >
-                      <option value="host">Host</option>
-                      <option value="adjuster">Adjuster</option>
-                      <option value="super_admin">Super Admin</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
+              {overview.users.map((u) => {
+                const acctStatus = u.accountStatus || 'active';
+                const isSelf = u._id === (currentUser?._id || currentUser?.id);
+                return (
+                  <tr key={u._id} className="table-row">
+                    <td className="px-4 py-3.5 font-medium text-slate-900">{u.fullName}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{u.email}</td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                          acctStatus === 'suspended'
+                            ? 'border-rose-200 bg-rose-50 text-rose-700'
+                            : acctStatus === 'under_review'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            acctStatus === 'suspended'
+                              ? 'bg-rose-600'
+                              : acctStatus === 'under_review'
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-600'
+                          }`}
+                        />
+                        {acctStatus.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium uppercase text-slate-700">
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="space-x-2 whitespace-nowrap px-4 py-3.5 text-right">
+                      <select
+                        value={u.role}
+                        onChange={(e) => handleRoleChange(u._id, e.target.value)}
+                        aria-label={`Change role for ${u.fullName}`}
+                        className="field-control inline-flex w-auto px-3 py-1.5 text-xs"
+                      >
+                        <option value="host">Host</option>
+                        <option value="adjuster">Adjuster</option>
+                        <option value="super_admin">Super Admin</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={isSelf}
+                        onClick={() =>
+                          handleAccountStatusChange(
+                            u._id,
+                            acctStatus === 'suspended' ? 'active' : 'suspended'
+                          )
+                        }
+                        className={`inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-medium disabled:opacity-40 ${
+                          acctStatus === 'suspended'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                        }`}
+                      >
+                        {acctStatus === 'suspended' ? 'Reactivate' : 'Suspend'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

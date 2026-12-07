@@ -200,9 +200,11 @@ export default function PoliciesPage() {
           >
             <option value="">All Statuses</option>
             <option value="Scheduled">Scheduled</option>
+            <option value="Payment_Failed">Payment Failed</option>
             <option value="Active">Active</option>
             <option value="Completed">Completed</option>
             <option value="Lapsed_Unpaid">Lapsed Unpaid</option>
+            <option value="Canceled_Refunded">Canceled Refunded</option>
             <option value="Void">Void (Canceled)</option>
           </select>
         </div>
@@ -303,14 +305,14 @@ export default function PoliciesPage() {
                         <Eye className="h-3.5 w-3.5" />
                         Breakdown
                       </button>
-                      {pol.status === 'Scheduled' && (
+                      {['Scheduled', 'Payment_Failed'].includes(pol.status) && (
                         <button
                           onClick={() => handlePayment(pol)}
                           disabled={loadingId === pol._id}
                           className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
                         >
                           <Zap className="h-3.5 w-3.5" />
-                          {loadingId === pol._id ? 'Processing...' : 'Pay & Activate'}
+                          {loadingId === pol._id ? 'Processing...' : pol.status === 'Payment_Failed' ? 'Retry Payment' : 'Pay & Activate'}
                         </button>
                       )}
                       {pol.status !== 'Void' && (

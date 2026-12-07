@@ -21,6 +21,8 @@ export default function ClaimsPage() {
   const [uploadingInvoice, setUploadingInvoice] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [withdrawingId, setWithdrawingId] = useState(null);
+  const [confirmWithdrawId, setConfirmWithdrawId] = useState(null);
 
   const [form, setForm] = useState({
     policyId: '',
@@ -208,15 +210,43 @@ export default function ClaimsPage() {
     }
   };
 
+  const handleWithdrawClaim = async (claim) => {
+    setWithdrawingId(claim._id);
+    try {
+      const res = await api.patch(`/claims/${claim._id}/withdraw`);
+      const updated = res.data?.data;
+      setConfirmWithdrawId(null);
+      if (selectedClaim?._id === claim._id && updated) {
+        setSelectedClaim((prev) => (prev ? { ...prev, status: updated.status } : null));
+      }
+      await loadData();
+      toast({
+        type: 'success',
+        title: 'Claim withdrawn',
+        message: `${claim.claimNumber} has been withdrawn.`,
+      });
+    } catch (err) {
+      toast({
+        type: 'error',
+        title: 'Withdraw failed',
+        message: err.response?.data?.message || 'Unable to withdraw claim',
+      });
+    } finally {
+      setWithdrawingId(null);
+    }
+  };
+
   const statusBadge = (status) => {
     if (status === 'Approved' || status === 'Paid') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
     if (status === 'Rejected') return 'border-rose-200 bg-rose-50 text-rose-700';
+    if (status === 'Withdrawn') return 'border-slate-200 bg-slate-100 text-slate-600';
     return 'border-amber-200 bg-amber-50 text-amber-800';
   };
 
   const statusDot = (status) => {
     if (status === 'Approved' || status === 'Paid') return 'bg-emerald-600';
     if (status === 'Rejected') return 'bg-rose-600';
+    if (status === 'Withdrawn') return 'bg-slate-400';
     return 'bg-amber-500';
   };
 
@@ -603,7 +633,37 @@ export default function ClaimsPage() {
                         <p className="mt-1 text-xs text-slate-500">Note: {clm.adjusterNotes}</p>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="space-x-2 whitespace-nowrap px-4 py-3.5 text-right">
+                      {clm.status === 'Submitted' && (
+                        confirmWithdrawId === clm._id ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1">
+                            <button
+                              type="button"
+                              onClick={() => handleWithdrawClaim(clm)}
+                              disabled={withdrawingId === clm._id}
+                              className="rounded bg-rose-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-rose-700"
+                            >
+                              {withdrawingId === clm._id ? 'Withdrawing...' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmWithdrawId(null)}
+                              disabled={withdrawingId === clm._id}
+                              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmWithdrawId(clm._id)}
+                            className="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                          >
+                            Withdraw
+                          </button>
+                        )
+                      )}
                       <button
                         type="button"
                         onClick={() => setSelectedClaim(clm)}
@@ -778,6 +838,20 @@ export default function ClaimsPage() {
                       <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
                     </a>
                   )}
+                </div>
+              )}
+
+              {selectedClaim.status === 'Submitted' && (
+                <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                  <p className="text-xs text-slate-500">Submitted in error? Withdraw before adjuster review begins.</p>
+                  <button
+                    type="button"
+                    onClick={() => handleWithdrawClaim(selectedClaim)}
+                    disabled={withdrawingId === selectedClaim._id}
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    {withdrawingId === selectedClaim._id ? 'Withdrawing...' : 'Withdraw Claim'}
+                  </button>
                 </div>
               )}
             </div>
